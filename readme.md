@@ -30,7 +30,7 @@ Project Status
 [![deploy web documentation](https://img.shields.io/github/actions/workflow/status/thaibault/clientnode/deploy-web-documentation.yaml?label=deploy%20web%20documentation&style=for-the-badge)](https://github.com/thaibault/clientnode/actions/workflows/deploy-web-documentation.yaml)
 [![web documentation](https://img.shields.io/website-up-down-green-red/https/tsickert.com/clientnode.svg?label=web-documentation&style=for-the-badge)](https://tsickert.com/clientnode)
 
-[![Open in GitHub Codespaces](https://shields.io)](https://codespaces.new/thaibault/clientnode)
+[![Open in GitHub Codespaces](https://img.shields.io/badge/Open_in-GitHub_Codespaces-24292f?style=for-the-badge&logo=github)](https://codespaces.new/thaibault/clientnode)
 
 <!--|deDE:Verwendung-->
 Use case
