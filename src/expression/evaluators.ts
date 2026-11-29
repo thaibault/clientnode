@@ -69,6 +69,12 @@ export const DEFAULT_OPTIONS = {
     delimiter: '.'
 }
 
+/**
+ * Converts bracket-based selector parts into path elements.
+ * @param subParts - Selector parts containing bracket-based indexes.
+ * @returns Path elements with bracket padding removed. For example,
+ * "items[0]" becomes ["items", "0"].
+ */
 const addBracketBasedPathElements = (subParts: Array<string>) => {
     const path: Array<SimpleRecursiveKeyOf> = []
     // NOTE: We add index assignments into path array.
