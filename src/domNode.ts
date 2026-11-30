@@ -42,12 +42,27 @@ export const MANUAL_SCROLL_EVENT_NAMES: Array<KnownEventName> = [
 export const SCROLL_EVENT_NAMES: Array<KnownEventName> =
     (['scroll'] as Array<KnownEventName>).concat(MANUAL_SCROLL_EVENT_NAMES)
 
+/**
+ * Determines the closest ancestor (or the node itself) matching given
+ * selector.
+ * @param node - Node to start from.
+ * @param selector - Selector to match.
+ * @param startWithParent - Indicates whether to skip the node itself and start
+ * with its parent element.
+ * @returns The matching element or "null" if there is none.
+ */
 export const closest = (
     node: Node, selector: string, startWithParent = false
 ): Element | null =>
     'closest' in node && !startWithParent ?
         (node as Element).closest(selector) :
         node.parentElement?.closest(selector) || null
+/**
+ * Creates dom nodes from given html markup.
+ * @param html - Markup to parse.
+ * @returns A detached clone of the only resulting node or a wrapping "div"
+ * element holding all resulting nodes.
+ */
 export const createDomNodes = <Type extends Node = Node>(
     html: string
 ): Type => {
@@ -64,6 +79,15 @@ export const createDomNodes = <Type extends Node = Node>(
     return domNodeWrapper as unknown as Type
 }
 
+/**
+ * Fades given dom node in or out via a css opacity transition.
+ * @param domNode - Node to fade.
+ * @param intervalInMilliseconds - Duration of the transition.
+ * @param out - Indicates whether to fade out (or in).
+ * @returns A promise resolving when the transition has finished. It provides a
+ * "clear" method to stop the transition immediately and a "resetStyles" method
+ * to restore the original inline styles.
+ */
 export const fade = (
     domNode: HTMLElement, intervalInMilliseconds = 200, out = true
 ) => {
@@ -119,11 +143,29 @@ export const fade = (
 
     return promise
 }
+/**
+ * Fades given dom node in.
+ * @param domNode - Node to fade in.
+ * @param intervalInMilliseconds - Duration of the transition.
+ * @returns A clearable promise resolving when the transition has finished.
+ */
 export const fadeIn = (domNode: HTMLElement, intervalInMilliseconds = 200) =>
     fade(domNode, intervalInMilliseconds, false)
+/**
+ * Fades given dom node out.
+ * @param domNode - Node to fade out.
+ * @param intervalInMilliseconds - Duration of the transition.
+ * @returns A clearable promise resolving when the transition has finished.
+ */
 export const fadeOut = (domNode: HTMLElement, intervalInMilliseconds = 200) =>
     fade(domNode, intervalInMilliseconds)
 
+/**
+ * Collects given node and all its descendants (elements, text and comments) in
+ * document order.
+ * @param root - Node to start from.
+ * @returns List of found nodes or an empty list if no document is available.
+ */
 export const getAll = (root: Node) => {
     if (!globalContext.document)
         return []
@@ -141,6 +183,11 @@ export const getAll = (root: Node) => {
 
     return nodes
 }
+/**
+ * Collects all ancestors of given node.
+ * @param node - Node to start from.
+ * @returns List of ancestors starting with the direct parent.
+ */
 export const getParents = (node: Node): Array<Node> => {
     const result: Array<Node> = []
     while (node.parentNode) {
@@ -150,6 +197,15 @@ export const getParents = (node: Node): Array<Node> => {
 
     return result
 }
+/**
+ * Collects the trimmed non-empty contents of text nodes. A text node yields
+ * its own content, otherwise contents of direct child text nodes are
+ * collected.
+ * @param root - Node to start from.
+ * @param recursive - Indicates whether to also collect text contents of all
+ * nested descendant nodes.
+ * @returns List of found text contents.
+ */
 export const getText = (root: Node, recursive = false): Array<string> => {
     if (root.nodeType === Node.TEXT_NODE) {
         const content = root.nodeValue?.trim()
@@ -160,7 +216,7 @@ export const getText = (root: Node, recursive = false): Array<string> => {
     const result: Array<string> = []
     for (const domNode of root.childNodes)
         if (recursive || domNode.nodeType === Node.TEXT_NODE)
-            result.push(...getText(domNode))
+            result.push(...getText(domNode, recursive))
 
     return result
 }
@@ -267,6 +323,11 @@ export const interruptableScrollTo = (
     let animationFrameId: null | number = null
 
     // Easing function
+    /**
+     * Quadratic ease in and out function.
+     * @param time - Linear time ratio between 0 and 1.
+     * @returns The eased ratio.
+     */
     const easeInOutQuad = (time: number) =>
         time < 0.5 ? 2 * time * time : -1 + (4 - 2 * time) * time
 
@@ -296,6 +357,11 @@ export const interruptableScrollTo = (
     }
 
     // 4. Multi-axis animation loop
+    /**
+     * Performs one animation frame by scrolling to the eased intermediate
+     * position and schedules the next frame until the duration has elapsed.
+     * @param currentTime - Timestamp provided by "requestAnimationFrame".
+     */
     const step = (currentTime: number) => {
         if (!startTime)
             startTime = currentTime
@@ -441,6 +507,11 @@ export const isHidden = (domNode: HTMLElement): boolean =>
     Boolean(domNode.parentElement) &&
     isHidden(domNode.parentElement as HTMLElement)
 
+/**
+ * Waits until the document object model is available.
+ * @param callback - Optional function to call when the document is ready.
+ * @returns A promise resolving when the document is ready.
+ */
 export const onDocumentReady = (callback?: () => void): Promise<void> =>
     new Promise((resolve) =>
         void (async () => {
@@ -508,6 +579,12 @@ export const unwrap = (domNode: HTMLElement): Array<ChildNode> => {
 
     return result
 }
+/**
+ * Inserts given wrapper before the first of given nodes and moves all given
+ * nodes into it.
+ * @param domNodes - Node or node list to wrap.
+ * @param wrapper - Element to wrap given nodes with.
+ */
 export const wrap = (
     domNodes: Node | NodeListOf<Node>, wrapper: HTMLElement
 ) => {

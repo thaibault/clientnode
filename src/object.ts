@@ -178,7 +178,20 @@ export const convertCircularObjectToJSON = (
 ): ReturnType<typeof JSON.stringify> | undefined => {
     const seenObjects: Map<unknown, unknown> = new Map<unknown, unknown>()
 
+    /**
+     * Serializes given object while tracking already seen objects.
+     * @param object - Object to serialize.
+     * @returns The JSON string.
+     */
     const stringifier = (object: unknown): string => {
+        /**
+         * Replaces already seen objects by the determined circular reference
+         * value and recursively converts all other objects, remembering their
+         * serialized result.
+         * @param key - Key of the current value or "null" for array items.
+         * @param value - Value to replace.
+         * @returns The value to serialize.
+         */
         const replacer = (key: null | string, value: unknown): unknown => {
             if (isObject(value)) {
                 if (seenObjects.has(value))
@@ -392,6 +405,13 @@ export const copy = <Type = unknown>(
                 knownReferences.push(source)
             }
 
+            /**
+             * Copies given nested value one recursion level deeper and
+             * remembers it as known reference. Returns given value or the
+             * recursion end value if the recursion limit is reached.
+             * @param value - Value to copy.
+             * @returns The copied value.
+             */
             const copyValue = <V>(value: V): null | V => {
                 if (
                     recursionLimit !== -1 &&
@@ -709,6 +729,13 @@ export const equals = (
 
                         const currentIndex: number = index
 
+                        /**
+                         * Prefixes a reason string of a nested comparison with
+                         * the current array index.
+                         * @param result - Result of the nested comparison.
+                         * @returns The prefixed reason or given boolean
+                         * result.
+                         */
                         const determineResult = (
                             result: boolean | string
                         ): boolean | string =>
@@ -745,6 +772,13 @@ export const equals = (
                         if (!result)
                             return false
 
+                        /**
+                         * Prefixes a reason string of a nested comparison with
+                         * the current map key.
+                         * @param result - Result of the nested comparison.
+                         * @returns The prefixed reason or given boolean
+                         * result.
+                         */
                         const determineResult = (
                             result: boolean | string
                         ): boolean | string =>
@@ -794,6 +828,15 @@ export const equals = (
                                 )
                         }
 
+                        /**
+                         * Converts whether a matching set item could be found
+                         * into the comparison result.
+                         * @param equal - Indicates whether a matching item was
+                         * found.
+                         * @returns "true" if found, otherwise a reason string
+                         * or "false" depending on the "returnReasonIfNotEqual"
+                         * option.
+                         */
                         const determineResult = (
                             equal: boolean
                         ): boolean | string => equal ?
@@ -860,6 +903,13 @@ export const equals = (
                         if (!result)
                             return false
 
+                        /**
+                         * Prefixes a reason string of a nested comparison with
+                         * the current property key.
+                         * @param result - Result of the nested comparison.
+                         * @returns The prefixed reason or given boolean
+                         * result.
+                         */
                         const determineResult = (
                             result: boolean | string
                         ): boolean | string =>
@@ -1012,6 +1062,13 @@ export const evaluateDynamicData = <Type = unknown>(
     if (!(options.selfReferenceName in options.scope))
         options.scope[options.selfReferenceName] = object
 
+    /**
+     * Evaluates given code within the configured scope.
+     * @param code - Code to evaluate.
+     * @param type - Indicator key determining whether to evaluate an
+     * expression or execute statements.
+     * @returns The evaluation result.
+     */
     const internalEvaluateAndThrowError = (
         code: string, type: string = options.expressionIndicatorKey
     ): Type =>
@@ -1024,6 +1081,12 @@ export const evaluateDynamicData = <Type = unknown>(
             }
         )
 
+    /**
+     * Recursively wraps all nested objects holding an expression or execution
+     * indicator key into proxies evaluating them lazily on access.
+     * @param data - Data to traverse.
+     * @returns Given data with proxied values.
+     */
     const addProxyRecursively = (data: unknown): unknown => {
         if (
             typeof data !== 'object' ||
@@ -1186,6 +1249,13 @@ export const evaluateDynamicData = <Type = unknown>(
         return data
     }
 
+    /**
+     * Recursively replaces given data by its evaluated values. Proxies return
+     * their raw indicator value and indicator objects are evaluated directly
+     * if proxies are not supported.
+     * @param data - Data to resolve.
+     * @returns The resolved data.
+     */
     const resolve = (data: unknown): unknown => {
         if (isObject(data)) {
             if (isProxy(data)) {
@@ -1223,6 +1293,12 @@ export const evaluateDynamicData = <Type = unknown>(
     }
 
     options.scope.resolve = resolve
+    /**
+     * Recursively replaces nested proxies by their original "__target__"
+     * objects.
+     * @param data - Data to traverse.
+     * @returns Given data without proxies.
+     */
     const removeProxyRecursively = (data: unknown): unknown => {
         if (isObject(data))
             for (const [key, value] of Object.entries(data))
@@ -1320,6 +1396,14 @@ export const extend = <T = Mapping<unknown>>(
             target = targetOrSource
     }
 
+    /**
+     * Merges given value into given target value. Plain objects and maps are
+     * extended recursively in deep mode, otherwise given value replaces the
+     * target value.
+     * @param targetValue - Existing value of the target.
+     * @param value - Value to merge in.
+     * @returns The merged value.
+     */
     const mergeValue = (
         targetValue: ValueOf<T>, value: ValueOf<T>
     ): ValueOf<T> => {

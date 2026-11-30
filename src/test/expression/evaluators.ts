@@ -858,6 +858,48 @@ describe('Evaluators', () => {
         )
     })
 
+    testEach(
+        'forwards options to all if and switch sub expressions',
+        evaluate,
+
+        // If: then branch
+        [
+            2,
+            {$if: true, then: {$select: 'this.c'}},
+            {a: {b: {c: 2}}},
+            {contextReplacements: {this: ['a', 'b']}}
+        ],
+        // If: else branch
+        [
+            2,
+            {$if: false, else: {$select: 'this.c'}},
+            {a: {b: {c: 2}}},
+            {contextReplacements: {this: ['a', 'b']}}
+        ],
+        // Switch: switch value
+        [
+            'matched',
+            {
+                $switch: {$select: 'this.c'},
+                caseExpressions: [{$case: 2, then: 'matched'}],
+                default: 'default'
+            },
+            {a: {b: {c: 2}}},
+            {contextReplacements: {this: ['a', 'b']}}
+        ],
+        // Switch: default value
+        [
+            2,
+            {
+                $switch: 1,
+                caseExpressions: [{$case: 3, then: 'matched'}],
+                default: {$select: 'this.c'}
+            },
+            {a: {b: {c: 2}}},
+            {contextReplacements: {this: ['a', 'b']}}
+        ]
+    )
+
     test(
         `
             evaluates complex expressions:

@@ -92,6 +92,16 @@ const addBracketBasedPathElements = (subParts: Array<string>) => {
     return path
 }
 
+/**
+ * Converts given selector into a flat list of path components. String
+ * components are split by the configured delimiter, context replacements are
+ * resolved and bracket based indexes are extracted. Non string components are
+ * evaluated as expressions.
+ * @param selector - Selector to normalize.
+ * @param givenOptions - Options to configure normalization including the scope
+ * to evaluate expression components in.
+ * @returns Normalized selector path.
+ */
 export const normalizeSelector = <ScopeType extends BasicScopeType>(
     selector: Selector<ScopeType>,
     givenOptions: Partial<Options<ScopeType> & {scope: ScopeType}> = {}
@@ -151,6 +161,13 @@ export const normalizeSelector = <ScopeType extends BasicScopeType>(
     return path
 }
 
+/**
+ * Finds the first item in given array which has a selector key property (e.g.
+ * "name") matching given key or index.
+ * @param data - Array to search in.
+ * @param keyOrIndex - Value to match against.
+ * @returns The found item or the "no item found" symbol.
+ */
 export const selectArrayItem = (
     data: Array<unknown>, keyOrIndex: number | string
 ) => {
@@ -274,6 +291,13 @@ export const evaluateSelector = <Type, ScopeType extends BasicScopeType>(
         undefined as Type
 }
 
+/**
+ * Evaluates given comparison condition.
+ * @param condition - Condition holding both values and the comparator.
+ * @param scope - Scope to evaluate nested expressions in.
+ * @param options - Options to configure evaluation.
+ * @returns The comparison result.
+ */
 export const evaluateCondition = <ScopeType extends BasicScopeType>(
     condition: Condition,
     scope: ScopeType,
@@ -298,6 +322,13 @@ export const evaluateCondition = <ScopeType extends BasicScopeType>(
     }
 }
 
+/**
+ * Evaluates given binary arithmetic operation.
+ * @param operation - Operation holding both operands and the operator.
+ * @param scope - Scope to evaluate nested expressions in.
+ * @param options - Options to configure evaluation.
+ * @returns The calculated result.
+ */
 export const evaluateOperation = <ScopeType extends BasicScopeType>(
     operation: Operation,
     scope: ScopeType,
@@ -320,6 +351,13 @@ export const evaluateOperation = <ScopeType extends BasicScopeType>(
     }
 }
 
+/**
+ * Evaluates given unary operation (negation or boolean cast).
+ * @param operation - Operation holding the operand and the operator.
+ * @param scope - Scope to evaluate nested expressions in.
+ * @param options - Options to configure evaluation.
+ * @returns The resulting boolean.
+ */
 export const evaluateUnaryOperation = <ScopeType extends BasicScopeType>(
     operation: UnaryOperation,
     scope: ScopeType,
@@ -335,6 +373,13 @@ export const evaluateUnaryOperation = <ScopeType extends BasicScopeType>(
     }
 }
 
+/**
+ * Evaluates the "then" branch of given if or case expression.
+ * @param expression - Expression holding the optional "then" branch.
+ * @param scope - Scope to evaluate nested expressions in.
+ * @param options - Options to configure evaluation.
+ * @returns The evaluated branch or "undefined" if there is none.
+ */
 export const evaluateOptionalThen = <Type, ScopeType extends BasicScopeType>(
     expression: IfExpression<Type> | CaseExpression<Type>,
     scope: ScopeType,
@@ -346,6 +391,14 @@ export const evaluateOptionalThen = <Type, ScopeType extends BasicScopeType>(
     return evaluateExpression(expression.then, scope, options)
 }
 
+/**
+ * Evaluates given if expression.
+ * @param expression - Expression holding condition and branches.
+ * @param scope - Scope to evaluate nested expressions in.
+ * @param options - Options to configure evaluation.
+ * @returns The evaluated "then" branch if the condition holds, otherwise the
+ * evaluated "else" branch or "undefined".
+ */
 export const evaluateIf = <Type, ScopeType extends BasicScopeType>(
     expression: IfExpression<Type>,
     scope: ScopeType,
@@ -356,15 +409,25 @@ export const evaluateIf = <Type, ScopeType extends BasicScopeType>(
 
     return typeof expression.else === 'undefined' ?
         undefined as Type :
-        evaluateExpression(expression.else, scope)
+        evaluateExpression(expression.else, scope, options)
 }
 
+/**
+ * Evaluates given switch expression by comparing the evaluated switch value
+ * with each evaluated case value.
+ * @param expression - Expression holding switch value, cases and an optional
+ * default.
+ * @param scope - Scope to evaluate nested expressions in.
+ * @param options - Options to configure evaluation.
+ * @returns The evaluated branch of the first matching case, otherwise the
+ * evaluated default or "undefined".
+ */
 export const evaluateSwitch = <Type, ScopeType extends BasicScopeType>(
     expression: SwitchExpression<Type>,
     scope: ScopeType,
     options: Partial<Options<ScopeType>>
 ): Type => {
-    const value = evaluateExpression(expression.$switch, scope)
+    const value = evaluateExpression(expression.$switch, scope, options)
 
     for (const caseExpression of expression.caseExpressions)
         if (value === evaluateExpression(caseExpression.$case, scope, options))
@@ -376,6 +439,13 @@ export const evaluateSwitch = <Type, ScopeType extends BasicScopeType>(
     return undefined as Type
 }
 
+/**
+ * Evaluates given conjunction.
+ * @param expression - Expression holding all conditions.
+ * @param scope - Scope to evaluate nested expressions in.
+ * @param options - Options to configure evaluation.
+ * @returns A boolean indicating whether all conditions are truthy.
+ */
 export const evaluateAnd = <ScopeType extends BasicScopeType>(
     expression: AndExpression,
     scope: ScopeType,
@@ -388,6 +458,13 @@ export const evaluateAnd = <ScopeType extends BasicScopeType>(
     return true
 }
 
+/**
+ * Evaluates given disjunction.
+ * @param expression - Expression holding all conditions.
+ * @param scope - Scope to evaluate nested expressions in.
+ * @param options - Options to configure evaluation.
+ * @returns A boolean indicating whether at least one condition is truthy.
+ */
 export const evaluateOr = <ScopeType extends BasicScopeType>(
     expression: OrExpression,
     scope: ScopeType,
@@ -400,6 +477,14 @@ export const evaluateOr = <ScopeType extends BasicScopeType>(
     return false
 }
 
+/**
+ * Evaluates and concatenates all items of given concat expression.
+ * @param expression - Expression holding all items.
+ * @param scope - Scope to evaluate nested expressions in.
+ * @param options - Options to configure evaluation.
+ * @returns A concatenated array if any item evaluates to an array, otherwise
+ * all items joined into a string.
+ */
 export const evaluateConcat = <ScopeType extends BasicScopeType>(
     expression: ConcatExpression,
     scope: ScopeType,
@@ -418,6 +503,15 @@ export const evaluateConcat = <ScopeType extends BasicScopeType>(
     return isArray ? result : result.join('')
 }
 
+/**
+ * Evaluates given data and maps the properties of each item to new property
+ * names. An object is converted into a list of its values, each getting its
+ * key as "$key" property.
+ * @param expression - Expression holding the data and the property mapping.
+ * @param scope - Scope to evaluate nested expressions in.
+ * @param options - Options to configure evaluation.
+ * @returns List of mapped items.
+ */
 export const evaluateMapping = <ScopeType extends BasicScopeType>(
     expression: MappingExpression,
     scope: ScopeType,
@@ -447,6 +541,15 @@ export const evaluateMapping = <ScopeType extends BasicScopeType>(
     return result
 }
 
+/**
+ * Checks whether the evaluated target array (or the scope itself) contains the
+ * evaluated value. If a key is given, plain object items are compared by their
+ * property under this key.
+ * @param expression - Expression holding target, value and optional key.
+ * @param scope - Scope to evaluate nested expressions in.
+ * @param options - Options to configure evaluation.
+ * @returns A boolean indicating whether a matching item exists.
+ */
 export const evaluateArrayContains = <ScopeType extends BasicScopeType>(
     expression: ArrayContainsExpression,
     scope: ScopeType,
@@ -480,6 +583,14 @@ export const evaluateArrayContains = <ScopeType extends BasicScopeType>(
     })
 }
 
+/**
+ * Evaluates given expression by dispatching it to the corresponding evaluator.
+ * Values which are no known expression are returned as they are.
+ * @param expression - Expression to evaluate.
+ * @param scope - Scope to evaluate the expression in.
+ * @param options - Options to configure evaluation.
+ * @returns The evaluated value.
+ */
 export function evaluateExpression<Type, ScopeType extends BasicScopeType>(
     expression: Expression<Type, ScopeType>,
     scope: ScopeType = {} as ScopeType,

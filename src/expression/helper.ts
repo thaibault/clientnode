@@ -19,6 +19,16 @@ import type {Mapping} from '../'
 
 import type {BasicScopeType} from './type'
 
+/**
+ * Wraps given array into a proxy which resolves property names to the item
+ * whose reference key (e.g. "name") matches it. Found items are wrapped as
+ * object scopes again and assignments replace the matching item.
+ * @param data - Array to wrap.
+ * @param childrenPropertyNames - Property names holding nested child arrays.
+ * @param propertyReferenceKeys - Item properties to match accessed names
+ * against.
+ * @returns The proxied array usable as scope.
+ */
 export const viewArrayAsScope = <
     Type extends Array<Mapping<unknown>>, ScopeType extends BasicScopeType
 >(
@@ -72,6 +82,16 @@ export const viewArrayAsScope = <
         }
     }) as unknown as ScopeType
 
+/**
+ * Wraps given object into a proxy which recursively wraps nested objects as
+ * object scopes and nested children arrays as array scopes. Only existing own
+ * properties can be read and assigned.
+ * @param data - Object to wrap.
+ * @param childrenPropertyNames - Property names holding nested child arrays.
+ * @param propertyReferenceKeys - Item properties to identify child array items
+ * by.
+ * @returns The proxied object usable as scope.
+ */
 export const viewObjectAsScope = <
     Type extends Mapping<unknown>,
     ScopeType extends BasicScopeType = BasicScopeType

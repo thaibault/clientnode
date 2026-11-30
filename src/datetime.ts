@@ -539,6 +539,12 @@ export const interpretDateTime = (
         }
 
         if (match) {
+            /**
+             * Retrieves a numeric named group of the current match.
+             * @param name - Name of the group.
+             * @param fallback - Value to use if the group did not match.
+             * @returns The parsed group value or given fallback.
+             */
             const get = (name: string, fallback = 0): number =>
                 match.groups && name in match.groups ?
                     parseInt(match.groups[name], 10) :

@@ -207,6 +207,11 @@ if (TARGET_TECHNOLOGY === 'node') {
     )
     test('walkDirectoryRecursively', async (): Promise<void> => {
         const filePaths: Array<string> = []
+        /**
+         * Collects the path of each visited file.
+         * @param file - Visited file.
+         * @returns "null" to continue walking.
+         */
         const callback = (file: File): null => {
             filePaths.push(file.path)
 
@@ -227,6 +232,11 @@ if (TARGET_TECHNOLOGY === 'node') {
     })
     test('walkDirectoryRecursivelySync', (): void => {
         const filePaths: Array<string> = []
+        /**
+         * Collects each visited file path.
+         * @param filePath - Visited file path.
+         * @returns "null" to continue walking.
+         */
         const callback = (filePath: string): null => {
             filePaths.push(filePath)
 

@@ -24,6 +24,10 @@ import {
 } from './module'
 
 export let globalContext = determineGlobalContext()
+/**
+ * Replaces the global context used throughout this library.
+ * @param context - New global context to use.
+ */
 export const setGlobalContext = (context: typeof globalThis) => {
     globalContext = context
 }
@@ -43,9 +47,16 @@ globalContext.fetch =
 
 export const MAXIMAL_NUMBER_OF_ITERATIONS = {value: 100}
 // A no-op dummy function.
+/**
+ * Does nothing.
+ */
 export const NOOP: AnyFunction = () => {
     // Do nothing.
 }
+/**
+ * Ensures a console object exists in the global context and fills each missing
+ * console method with a no-op function.
+ */
 export const mockConsole = () => {
     // Avoid errors in browsers that lack a console.
     if (!Object.prototype.hasOwnProperty.call(globalContext, 'console'))

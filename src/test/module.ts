@@ -20,6 +20,7 @@ import {
     currentRequire,
     determineGlobalContext,
     isImportSyntaxSupported,
+    isolatedRequire,
     optionalImport,
     optionalRequire,
     setOptionalRequire
@@ -29,6 +30,11 @@ test('determineGlobalContext', () => {
     expect(determineGlobalContext()).toBe(globalThis)
 })
 test('setOptionalRequire', () => {
+    /**
+     * Fake require function throwing for the module id "missing".
+     * @param id - Module id to require.
+     * @returns An object holding given id.
+     */
     const fakeRequire = ((id: string): unknown => {
         if (id === 'missing')
             throw new Error(`Cannot find module "${id}".`)
@@ -54,6 +60,26 @@ test('clearRequireCache', () => {
     expect(clearRequireCache(cache)).toStrictEqual({a: module})
     expect(cache).toStrictEqual({})
     expect(clearRequireCache(cache)).toStrictEqual({})
+})
+test('isolatedRequire', () => {
+    const module = {id: 'a'} as NodeJS.Module
+    let cacheDuringRequire: typeof require.cache | null = null
+
+    /**
+     * Fake require function recording its cache state while requiring.
+     * @param id - Module id to require.
+     * @returns An object holding given id.
+     */
+    const fakeRequire = ((id: string): unknown => {
+        cacheDuringRequire = {...fakeRequire.cache}
+
+        return {id}
+    }) as unknown as typeof require
+    fakeRequire.cache = {a: module}
+
+    expect(isolatedRequire('b', fakeRequire)).toStrictEqual({id: 'b'})
+    expect(cacheDuringRequire).toStrictEqual({})
+    expect(fakeRequire.cache).toStrictEqual({a: module})
 })
 test('isImportSyntaxSupported', () => {
     expect(isImportSyntaxSupported()).toStrictEqual(true)

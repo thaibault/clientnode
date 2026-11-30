@@ -44,6 +44,9 @@ test('isolateScope', (): void => {
     expect(isolateScope({a: 2, b: {a: [1, 2]}}))
         .toStrictEqual({a: 2, b: {a: [1, 2]}})
 
+    /**
+     * Dummy constructor setting property "a" to 2.
+     */
     let Scope: (new () => Mapping<number>) =
         function(this: Mapping<number>): void {
             this.a = 2

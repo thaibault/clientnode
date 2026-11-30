@@ -45,9 +45,19 @@ export const RealTypes = {
     string: PropTypes.string,
     symbol: PropTypes.symbol
 } as const
+/**
+ * Creates a dummy property type validator always returning given result.
+ * @param result - Validation result to return.
+ * @returns A validator function with an "isRequired" variant always returning
+ * "null".
+ */
 export const createDummy = (
     result: Error | null = null
 ): ValueOf<typeof RealTypes> => {
+    /**
+     * Dummy validator.
+     * @returns Given result.
+     */
     const type: Requireable<unknown> = (): Error | null => result
 
     type.isRequired = (): null => null

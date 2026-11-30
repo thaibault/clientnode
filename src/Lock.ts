@@ -52,6 +52,13 @@ export class Lock<Type = string | undefined> {
         autoRelease = false
     ): Promise<Type> {
         return new Promise<Type>((resolve: (value: Type) => void): void => {
+            /**
+             * Runs given callback (if provided) and resolves the acquiring
+             * promise with its (possibly asynchronous) result.
+             * @param description - Lock description to forward to the
+             * callback.
+             * @returns The callback's result or a promise resolving to it.
+             */
             const wrappedCallback: LockCallbackFunction<Type> = (
                 description?: string
             ): Promise<Type> | Type => {
@@ -59,6 +66,12 @@ export class Lock<Type = string | undefined> {
                 if (callback)
                     result = callback(description)
 
+                /**
+                 * Releases the lock if auto release is enabled and resolves
+                 * the acquiring promise with given value.
+                 * @param value - Value to resolve with.
+                 * @returns Given value.
+                 */
                 const finish = (value: Type): Type => {
                     if (autoRelease)
                         void this.release(description)

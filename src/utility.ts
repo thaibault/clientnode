@@ -100,9 +100,17 @@ export const trailingThrottle = <T = unknown>(
         )
     }
 }
+/**
+ * Prevents the default action of given event.
+ * @param event - Event to handle.
+ */
 export const preventDefault = (event: Event) => {
     event.preventDefault()
 }
+/**
+ * Stops further propagation of given event.
+ * @param event - Event to handle.
+ */
 export const stopPropagation = (event: Event) => {
     event.stopPropagation()
 }
@@ -145,6 +153,10 @@ export const timeout = (...parameters: Array<unknown>): TimeoutPromise => {
         resolveCallback = resolve
     }) as TimeoutPromise
 
+    /**
+     * Calls given callback with all given parameters bound to the resulting
+     * promise and resolves it with "false" (not canceled).
+     */
     const wrappedCallback: ProcedureFunction = () => {
         callback.call(result, ...parameters)
         resolveCallback(false)
@@ -164,6 +176,11 @@ export const timeout = (...parameters: Array<unknown>): TimeoutPromise => {
         const finalTimeoutDuration: number =
             delayInMilliseconds % maximumTimeoutDelayInMilliseconds
 
+        /**
+         * Chains maximal possible timeouts until the remaining delay can be
+         * handled by a single final timeout which triggers the wrapped
+         * callback.
+         */
         const delay = () => {
             if (numberOfRemainingTimeouts > 0) {
                 numberOfRemainingTimeouts -= 1

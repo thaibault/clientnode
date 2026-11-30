@@ -43,6 +43,9 @@ test('mockConsole', () => {
         for (const name of ['debug', 'error', 'info', 'log', 'warn'] as const)
             expect(context.console[name]).toStrictEqual(NOOP)
 
+        /**
+         * Dummy console method doing nothing.
+         */
         const log = (): void => {
             // Do nothing.
         }

@@ -1251,6 +1251,14 @@ export const normalizePhoneNumber = (
                 2: Number
             */
             compiledPattern = /^([0-9 ]+)[/-](.+)$/
+            /**
+             * Formats a prefix code match as prefix code without spaces
+             * followed by the normalized number.
+             * @param _match - Whole match (unused).
+             * @param prefixCode - Matched prefix code.
+             * @param number - Matched remaining number.
+             * @returns The normalized phone number part.
+             */
             const replacer = (
                 _match: string, prefixCode: string, number: string
             ): string =>

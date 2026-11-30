@@ -224,6 +224,19 @@ export const intersect = <T = unknown>(
 
     second = makeArray(second)
 
+    /**
+     * Compares the value of an item key with the corresponding key of a second
+     * item.
+     * @param firstItem - Item to take the first value from.
+     * @param secondItem - Item to take the second value from.
+     * @param firstKey - Key to look up in the first item.
+     * @param secondKey - Key to look up in the second item.
+     * @param keysAreAnArray - Indicates whether given keys are a list (so the
+     * second key is used for both items).
+     * @param iterateGivenKeys - Indicates whether explicitly given keys are
+     * iterated (otherwise the first key is used for both items).
+     * @returns "false" if both values differ and "undefined" otherwise.
+     */
     const intersectItem = (
         firstItem: Mapping<unknown>,
         secondItem: Mapping<unknown>,
@@ -546,6 +559,11 @@ export const paginate = (
 export const permute = <T = unknown>(data: Array<T>): Array<Array<T>> => {
     const result: Array<Array<T>> = []
 
+    /**
+     * Recursively collects all permutations into the outer result list.
+     * @param currentData - Items which still have to be placed.
+     * @param dataToMixin - Items already placed in the current permutation.
+     */
     const permute = (currentData: Array<T>, dataToMixin: Array<T> = []) => {
         if (currentData.length === 0)
             result.push(dataToMixin)
@@ -574,6 +592,13 @@ export const permuteLength = <T = unknown>(
     if (data.length === 0)
         return result
 
+    /**
+     * Recursively collects all subsets of the given length into the outer
+     * result list.
+     * @param index - Number of items still to pick.
+     * @param source - Items which can still be picked.
+     * @param rest - Items picked so far.
+     */
     const generate = (
         index: number, source: Array<T>, rest: Array<T>
     ): void => {
@@ -653,6 +678,13 @@ export const sortTopological = (
 
     const sorted: Array<string> = []
     // Define a visitor function that recursively traverses dependencies.
+    /**
+     * Recursively traverses dependencies of given node and appends it to the
+     * sorted list afterwards.
+     * @param node - Node to visit.
+     * @param predecessors - Chain of nodes leading to the current one (used to
+     * detect cyclic dependencies).
+     */
     const visit = (node: string, predecessors: Array<string>): void => {
         // Check if a node is dependent of itself.
         if (predecessors.length !== 0 && predecessors.includes(node))

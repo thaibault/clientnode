@@ -46,6 +46,9 @@ describe('helper', () => {
         ;(scope as unknown as {first: unknown}).first = replacement
         expect(data[0]).toStrictEqual(replacement)
         // Unknown items can not be set.
+        /**
+         * Tries to set an unknown item, which should throw.
+         */
         const shouldFail = () => {
             scope.third = {value: 5}
         }
@@ -97,6 +100,10 @@ describe('helper', () => {
         scope.children.childB.b = 'another b'
         expect(scope.children.childB.b).toStrictEqual('another b')
         expect(data.children[0].b).toStrictEqual('another b')
+        /**
+         * Tries to set a property on a missing nested object, which should
+         * throw.
+         */
         const shouldFail = () => {
             scope.children.childB.nested.a = undefined
         }
@@ -208,6 +215,9 @@ describe('helper', () => {
             .toStrictEqual('another d')
         expect(data.members[0].children[1].d).toStrictEqual('another d')
 
+        /**
+         * Tries to set an unknown child item, which should throw.
+         */
         const shouldFail = () => {
             scope.members.childB.children.childE = ''
         }

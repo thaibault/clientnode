@@ -66,6 +66,13 @@ let join: null | typeof joinType
 let resolve: null | typeof resolveType
 
 const importPromises: Array<Promise<unknown>> = []
+/**
+ * Imports the "fs", "fs/promises" and "path" modules (if available) and
+ * assigns their functions to the module level references. Subsequent calls
+ * reuse the already started imports.
+ * @returns A promise resolving to the list of imported modules ("null" for
+ * unavailable ones).
+ */
 export const importFilesystemAPI = () => {
     if (importPromises.length > 0)
         return Promise.all(importPromises)
