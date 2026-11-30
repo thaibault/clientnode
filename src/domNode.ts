@@ -322,7 +322,6 @@ export const interruptableScrollTo = (
     let startTime: null | number = null
     let animationFrameId: null | number = null
 
-    // Easing function
     /**
      * Quadratic ease in and out function.
      * @param time - Linear time ratio between 0 and 1.

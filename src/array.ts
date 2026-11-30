@@ -677,7 +677,6 @@ export const sortTopological = (
                 nodes.push(node)
 
     const sorted: Array<string> = []
-    // Define a visitor function that recursively traverses dependencies.
     /**
      * Recursively traverses dependencies of given node and appends it to the
      * sorted list afterwards.

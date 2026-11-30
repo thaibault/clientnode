@@ -46,7 +46,6 @@ globalContext.fetch =
         )
 
 export const MAXIMAL_NUMBER_OF_ITERATIONS = {value: 100}
-// A no-op dummy function.
 /**
  * Does nothing.
  */

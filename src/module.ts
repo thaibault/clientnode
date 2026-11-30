@@ -83,7 +83,6 @@ export const clearRequireCache = (
 
     return backup
 }
-// Make preprocessed require function available at runtime.
 /**
  * Determines a require function at runtime, creating one via "node:module" if
  * none is available yet. The result is cached and used for "optionalRequire".

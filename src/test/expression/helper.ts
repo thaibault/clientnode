@@ -45,7 +45,6 @@ describe('helper', () => {
         const replacement = {name: 'first', value: 4, children: []}
         ;(scope as unknown as {first: unknown}).first = replacement
         expect(data[0]).toStrictEqual(replacement)
-        // Unknown items can not be set.
         /**
          * Tries to set an unknown item, which should throw.
          */
