@@ -41,7 +41,7 @@ test('mockConsole', () => {
         setGlobalContext(context)
         mockConsole()
         for (const name of ['debug', 'error', 'info', 'log', 'warn'] as const)
-            expect(context.console[name]).toStrictEqual(NOOP)
+            expect(context.console).toHaveProperty(name, NOOP)
 
         /**
          * Dummy console method doing nothing.

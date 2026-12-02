@@ -57,7 +57,6 @@ import {
     testEachResolvedPromise,
     testEachResolvedPromiseAgainstSameExpectation
 } from '../test-helper'
-import {BufferView} from "node:buffer";
 
 declare const TARGET_TECHNOLOGY: string
 
@@ -657,6 +656,7 @@ testEach(
         {returnReasonIfNotEqual: true}
     ]
 )
+/* eslint-disable camelcase -- indicator key is defined by the api */
 testEachResolvedPromise(
     'evaluateAsyncDynamicData',
     evaluateAsyncDynamicData,
@@ -665,6 +665,7 @@ testEachResolvedPromise(
     [[1], [{__async_evaluate__: 'Promise.resolve(1)'}]],
     [['1'], [{__async_evaluate__: `Promise.resolve('1')`}]]
 )
+/* eslint-enable camelcase */
 testEach(
     'evaluateDynamicData',
     evaluateDynamicData,
@@ -705,7 +706,7 @@ testEach(
             scope: {},
             selfReferenceName: 'self',
             expressionIndicatorKey: '__run'
-            }
+        }
     ],
     [{a: 2, b: 2}, {a: {__evaluate__: 'self.b'}, b: 2}],
     [
@@ -752,7 +753,7 @@ testEach(
                         __evaluate__:
                             'self.commandLine.test.environments' +
                                 '.map((environment) => `run ${environment}`)' +
-                                ".join(' && ')"
+                                '.join(\' && \')'
                     },
                     environments: {
                         __evaluate__: `['node'].concat(
@@ -783,8 +784,8 @@ testEach(
                     LANGUAGES: {
                         __evaluate__:
                             'self.module.preprocessor.html.options.locals' +
-                            ".NAME === 'web-documentation' ? " +
-                            "['enUS', 'deDE'] : ['enUS']"
+                            '.NAME === \'web-documentation\' ? ' +
+                            '[\'enUS\', \'deDE\'] : [\'enUS\']'
                     },
                     NAME: 'web-documentation'
                 }}},
@@ -1039,7 +1040,7 @@ testEach(
         undefined,
         true,
         {a: {a: [1, 2]}},
-        undefined as unknown as Partial<unknown>
+        undefined as unknown as PlainObject
     ],
     [{a: 3}, true, {a: 1}, {a: 2}, {a: 3}],
     [[1, 2], true, [1], [1, 2]],
@@ -1085,8 +1086,8 @@ testEach(
         )
     ],
     [[1, 2], [1, 2], undefined],
-    [undefined, true, [1, 2], undefined as unknown as Partial<unknown>],
-    [null, [1, 2], null as unknown as Partial<unknown>]
+    [undefined, true, [1, 2], undefined as unknown as PlainObject],
+    [null, [1, 2], null]
 )
 test('getProxyHandler', () => {
     expect(isPlainObject(getProxyHandler({})))

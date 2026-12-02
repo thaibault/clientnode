@@ -43,25 +43,18 @@ export const viewArrayAsScope = <
         get(target: Type, name: string | symbol) {
             for (const element of target)
                 for (const key of propertyReferenceKeys)
-                    if (element[key as unknown as string] === name) {
+                    if (element[key] === name) {
                         // NOTE: Type[keyof Type]
                         type ValueType = Mapping<unknown>
                         // NOTE: ScopeType[keyof ScopeType]
                         // type ScopeValueType = object
 
-                        /*
-                            eslint-disable
-                            @typescript-eslint/no-unnecessary-type-arguments
-                        */
+
                         return viewObjectAsScope<ValueType>(
                             element,
                             childrenPropertyNames,
                             propertyReferenceKeys
                         )
-                        /*
-                            eslint-enable
-                            @typescript-eslint/no-unnecessary-type-arguments
-                        */
                     }
 
             return undefined
@@ -70,7 +63,7 @@ export const viewArrayAsScope = <
             let index = 0
             for (const item of target) {
                 for (const key of propertyReferenceKeys)
-                    if (item[key as unknown as keyof typeof item] === name) {
+                    if (item[key] === name) {
                         (target[index] as unknown) = value
 
                         return true
@@ -130,19 +123,12 @@ export const viewObjectAsScope = <
                     // NOTE: ScopeType[keyof ScopeType]
                     // type ScopeValueType = object
 
-                    /*
-                        eslint-disable
-                        @typescript-eslint/no-unnecessary-type-arguments
-                    */
+
                     return viewObjectAsScope<ValueType>(
                         value as ValueType,
                         childrenPropertyNames,
                         propertyReferenceKeys
                     )
-                    /*
-                        eslint-enable
-                        @typescript-eslint/no-unnecessary-type-arguments
-                    */
                 }
 
                 return value

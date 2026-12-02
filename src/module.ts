@@ -16,7 +16,6 @@
     See https://creativecommons.org/licenses/by/4.0/deed.de
     endregion
 */
-import type {FirstParameter} from './type'
 
 /**
  * Determines the global context of the current runtime environment.
@@ -127,14 +126,13 @@ export const isImportSyntaxSupported = (): boolean => {
  * @returns The required module.
  */
 export const isolatedRequire = (
-    path: FirstParameter<typeof require>,
+    path: string,
     requireFunction: typeof require = currentRequire || require
-): ReturnType<typeof require> => {
+): unknown => {
     const backup = clearRequireCache(requireFunction.cache)
 
     try {
-        return requireFunction(path as unknown as string) as
-            ReturnType<typeof require>
+        return requireFunction(path) as unknown
         // eslint-disable-next-line no-useless-catch
     } catch (error) {
         throw error

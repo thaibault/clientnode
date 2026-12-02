@@ -20,7 +20,6 @@ import type {Mapping, Options} from '../'
 import type {
     NormalizedSelector,
     Selector,
-    SelectorItem,
     SimpleRecursiveKeyOf,
 
     ArrayContainsExpression,
@@ -154,8 +153,7 @@ export const normalizeSelector = <ScopeType extends BasicScopeType>(
             }
         } else
             path.push(
-                evaluateExpression(component, options.scope, options) as
-                    SelectorItem<ScopeType>
+                evaluateExpression(component, options.scope, options)
             )
 
     return path
@@ -229,9 +227,7 @@ export const evaluateSelectorUntilLastObject = <
                             [result, keyOrIndex] :
                             [
                                 result,
-                                result.indexOf(item) as
-                                    unknown as
-                                    RecursiveKeyOf
+                                result.indexOf(item)
                             ]
 
                     result = item as ScopeType
@@ -254,7 +250,7 @@ export const evaluateSelectorUntilLastObject = <
         index += 1
     }
 
-    return [{} as ScopeType, '' as unknown as RecursiveKeyOf]
+    return [{} as ScopeType, '']
 }
 /**
  * Retrieves substructure in given object referenced by given selector

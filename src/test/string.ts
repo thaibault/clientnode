@@ -148,13 +148,13 @@ testEach(
     */
     [
         globalContext.location &&
-        (globalContext.location.protocol as string).substring(
+        (globalContext.location.protocol).substring(
             0, globalContext.location.protocol.length - 1
         ) ||
         '',
         '//www.test.de',
         globalContext.location &&
-        (globalContext.location.protocol as string).substring(
+        (globalContext.location.protocol).substring(
             0, globalContext.location.protocol.length - 1
         )
     ],
@@ -162,26 +162,26 @@ testEach(
     ['ftp', 'ftp://localhost'],
     [
         globalContext.location &&
-        (globalContext.location.protocol as string).substring(
+        (globalContext.location.protocol).substring(
             0, globalContext.location.protocol.length - 1
         ) ||
         '',
         'a',
         globalContext.location &&
-        (globalContext.location.protocol as string).substring(
+        (globalContext.location.protocol).substring(
             0, globalContext.location.protocol.length - 1
         )
 
     ],
     [
         globalContext.location &&
-        (globalContext.location.protocol as string).substring(
+        (globalContext.location.protocol).substring(
             0, globalContext.location.protocol.length - 1
         ) ||
         '',
         'a/site/subSite?param=value#hash',
         globalContext.location &&
-        (globalContext.location.protocol as string).substring(
+        (globalContext.location.protocol).substring(
             0, globalContext.location.protocol.length - 1
         )
 
@@ -191,13 +191,13 @@ testEach(
     ['c', 'alternate.local/', 'c'],
     [
         globalContext.location &&
-        (globalContext.location.protocol as string).substring(
+        (globalContext.location.protocol).substring(
             0, globalContext.location.protocol.length - 1
         ) ||
         '',
         '',
         globalContext.location &&
-        (globalContext.location.protocol as string).substring(
+        (globalContext.location.protocol).substring(
             0, globalContext.location.protocol.length - 1
         )
     ]
@@ -318,13 +318,13 @@ testEachAgainstSameExpectation(
     [
         `${
             globalContext.location ?
-                globalContext.location?.protocol as string :
+                globalContext.location.protocol :
                 'http:'
         }//www.test.de/` +
         'site/subSite?param=value#hash',
         `${
             globalContext.location ?
-                globalContext.location.protocol as string :
+                globalContext.location.protocol :
                 'http:'
         }//www.test.de/` +
         'site/subSite?param=value#hash'
@@ -371,7 +371,7 @@ testEachAgainstSameExpectation(
     [
         `${
             globalContext.location ?
-                globalContext.location.protocol as string :
+                globalContext.location.protocol :
                 'http:'
         }//www.test.de/` +
         'site/subSite?param=value#hash',
@@ -388,7 +388,7 @@ testEachAgainstSameExpectation(
     [
         `${
             globalContext.location ?
-                globalContext.location.protocol as string :
+                globalContext.location.protocol :
                 'http:'
         }//www.test.de:` +
         String(globalContext.location && globalContext.location.port || 8) +
@@ -1071,7 +1071,7 @@ testEach(
         ['e'],
         {
             marker: '<a>{1}</a>',
-            normalizer: identity as <T>(value: T) => T
+            normalizer: identity
         }
     ],
     [
@@ -1116,7 +1116,7 @@ testEach(
         'E',
         {
             marker: '<a>{1}</a>',
-            normalizer: identity as <T>(value: T) => T
+            normalizer: identity
         }
     ],
     [
@@ -1204,7 +1204,7 @@ testEach(
         ['test'],
         {
             marker: '<mark>{1}</mark>',
-            normalizer: identity as <T>(value: T) => T
+            normalizer: identity
         }
     ],
     [
@@ -1213,7 +1213,7 @@ testEach(
         ['link'],
         {
             marker: '<mark>{1}</mark>',
-            normalizer: identity as <T>(value: T) => T
+            normalizer: identity
         }
     ],
     [
@@ -1222,7 +1222,7 @@ testEach(
         ['foo'],
         {
             marker: '<mark>{1}</mark>',
-            normalizer: identity as <T>(value: T) => T
+            normalizer: identity
         }
     ],
     [
@@ -1231,7 +1231,7 @@ testEach(
         ['foo'],
         {
             marker: '<mark>{1}</mark>',
-            normalizer: identity as <T>(value: T) => T
+            normalizer: identity
         }
     ],
     [
@@ -1240,7 +1240,7 @@ testEach(
         ['foo'],
         {
             marker: '[mark]{1}[/mark]',
-            normalizer: identity as <T>(value: T) => T,
+            normalizer: identity,
             skipTagDelimitedParts: ['[', ']']
         }
     ],
@@ -1250,7 +1250,7 @@ testEach(
         ['foo'],
         {
             marker: '<mark>{1}</mark>',
-            normalizer: identity as <T>(value: T) => T
+            normalizer: identity
         }
     ],
     [
@@ -1265,7 +1265,7 @@ testEach(
         ['foo'],
         {
             marker: (foundWord: string) => `<mark>${foundWord}</mark>`,
-            normalizer: identity as <T>(value: T) => T
+            normalizer: identity
         }
     ],
     [
@@ -1274,7 +1274,7 @@ testEach(
         ['foo'],
         {
             marker: (foundWord: string) => `<a>${foundWord}</a>`,
-            normalizer: identity as <T>(value: T) => T
+            normalizer: identity
         }
     ],
     [
@@ -1283,7 +1283,7 @@ testEach(
         ['a'],
         {
             marker: (foundWord: string) => `<a>${foundWord}</a>`,
-            normalizer: identity as <T>(value: T) => T
+            normalizer: identity
         }
     ],
     [
@@ -1292,7 +1292,7 @@ testEach(
         ['b'],
         {
             marker: (foundWord: string): {foundWord: string} => ({foundWord}),
-            normalizer: identity as <T>(value: T) => T
+            normalizer: identity
         }
     ],
     [
@@ -1301,7 +1301,7 @@ testEach(
         ['b'],
         {
             marker: (foundWord: string): {foundWord: string} => ({foundWord}),
-            normalizer: identity as <T>(value: T) => T
+            normalizer: identity
         }
     ]
 )

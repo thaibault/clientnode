@@ -74,18 +74,18 @@ test('configure', () => {
         delete Logger.instances.configureTest
     }
 })
-test('log', () => {
-    expect(logger.log('test')).resolves.toBeUndefined()
+test('log', async () => {
+    await expect(logger.log('test')).resolves.toBeUndefined()
 })
-test('info', () => {
-    expect(logger.info('test {0}')).resolves.toBeUndefined()
+test('info', async () => {
+    await expect(logger.info('test {0}')).resolves.toBeUndefined()
 })
-test('debug', () => {
-    expect(logger.debug('test')).resolves.toBeUndefined()
+test('debug', async () => {
+    await expect(logger.debug('test')).resolves.toBeUndefined()
 })
 // NOTE: This test breaks JavaScript modules in strict mode.
-test.skip(`${TEST_ENVIRONMENT}-error`, () => {
-    expect(logger.error('ignore this error, it is only a {1}', 'test'))
+test.skip(`${TEST_ENVIRONMENT}-error`, async () => {
+    await expect(logger.error('ignore this error, it is only a {1}', 'test'))
         .resolves.toBeUndefined()
 })
 test('critical', async () => {
@@ -110,8 +110,8 @@ test('critical', async () => {
         output.mockRestore()
     }
 })
-test('warn', () => {
-    expect(logger.warn('test')).resolves.toBeUndefined()
+test('warn', async () => {
+    await expect(logger.warn('test')).resolves.toBeUndefined()
 })
 test('show', () => {
     expect(/^.+\(Type: "function"\)$/su.test(Logger.show(NOOP)))
