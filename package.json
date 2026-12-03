@@ -155,6 +155,13 @@
       }
     },
     "injection": {
+      "autoExclude": {
+        "pattern": {
+          "__append__": {
+            "__evaluate__": "/(.*\\/)?objectParts\\/.+/"
+          }
+        }
+      },
       "entry": {
         "__evaluate__": "2 < self.givenCommandLineArguments.length && self.givenCommandLineArguments[2].startsWith('test') ? {testBundle: './test'} : '__auto__'"
       }
