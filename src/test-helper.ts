@@ -26,15 +26,16 @@
 import type {
     AnyFunction,
     FirstParameter,
-    FunctionTestTuple,
-    FunctionTestPromiseTuple,
+    FunctionTestAgainstResolvedPromiseTuple,
+    FunctionTestPromiseAgainstResolvedPromiseTuple,
+    FunctionTestPromiseRejectionAgainstResolvedPromiseTuple,
     FunctionTestPromiseRejectionTuple,
+    FunctionTestPromiseTuple,
+    FunctionTestTuple,
     TestMatchers as Matchers,
     TestSymbol,
     ThenParameter,
-    UnknownFunction, FunctionTestAgainstResolvedPromiseTuple,
-    FunctionTestPromiseAgainstResolvedPromiseTuple,
-    FunctionTestPromiseRejectionAgainstResolvedPromiseTuple
+    UnknownFunction
 } from './type'
 
 import {expect, test} from '@jest/globals'
@@ -74,1278 +75,508 @@ export const expectExpectedType = <
 
     return result.toStrictEqual(expected)
 }
-// region testEach
+// region generic runner
 /**
- * Tests each given test set (expected value follows by various list of
- * function parameters). It respects function signature to raise compile time
- * errors if given test set does not match given function signature.
+ * Kind of outcome to check: The return value, the value a returned promise
+ * resolves to or the reason a returned promise rejects with.
+ */
+export type TestOutcome = 'rejects' | 'resolves' | 'value'
+/**
+ * Registers test cases with given jest tester (like "test.each" or
+ * "test.only.each").
  * @param tester - Underling testing function to use.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param functionTestTuple - Additional arrays of test sets to test given
- * function again.
+ * @param parameters - Variant specific parameters.
  */
-const _testEach = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        tester: typeof test.each,
-        functionName: string,
-        callback: FunctionType,
-        ...functionTestTuple: Array<FunctionTestTuple<FunctionType>>
-    ) => {
-    tester([...functionTestTuple])(
-        `%p === ${functionName}(%p, ...)`,
-        ((
-            expected: ReturnType<FunctionType> | TestSymbol,
-            ...parameters: Parameters<FunctionType>
-        ) => {
-            expectExpectedType<ReturnType<FunctionType>>(
-                callback(...parameters) as Matchers<void> | void,
-                expected
-            )
-        })
-    )
-}
+type TestRunner = (
+    tester: typeof test.each, ...parameters: Array<unknown>
+) => void
 /**
- * Tests each given test set (expected value follows by various list of
- * function parameters). It respects function signature to raise compile time
- * errors if given test set does not match given function signature.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param functionTestTuple - Additional arrays of test sets to test given
- * function again.
+ * Checks the outcome of calling given function with given parameters against
+ * given expected value.
+ * @param callback - Function to test.
+ * @param parameters - Parameters to call given function with.
+ * @param expected - Expected outcome.
+ * @param outcome - Kind of outcome to check.
+ * @returns Nothing or a promise resolving when the check has finished.
  */
-export const testEach = <FunctionType extends AnyFunction = UnknownFunction>(
-    functionName: string,
-    callback: FunctionType,
-    ...functionTestTuple: Array<FunctionTestTuple<FunctionType>>
-) => {
-    _testEach(test.each, functionName, callback, ...functionTestTuple)
-}
-testEach.only = <FunctionType extends AnyFunction = UnknownFunction>(
-    functionName: string,
-    callback: FunctionType,
-    ...functionTestTuple: Array<FunctionTestTuple<FunctionType>>
-) => {
-    _testEach(test.only.each, functionName, callback, ...functionTestTuple)
-}
-testEach.skip = <FunctionType extends AnyFunction = UnknownFunction>(
-    functionName: string,
-    callback: FunctionType,
-    ...functionTestTuple: Array<FunctionTestTuple<FunctionType>>
-) => {
-    _testEach(test.skip.each, functionName, callback, ...functionTestTuple)
-}
-// endregion
-// region testEachAgainstResolvedPromise
-/**
- * Tests each given test set (promise resolving to expected value follows by
- * various list of function parameters). It respects function signature to
- * raise compile time errors if given test set does not match given function
- * signature.
- * @param tester - Underling testing function to use.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param functionTestTuple - Additional arrays of test sets to test given
- * function again.
- */
-const _testEachAgainstResolvedPromise = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        tester: typeof test.each,
-        functionName: string,
-        callback: FunctionType,
-        ...functionTestTuple: Array<FunctionTestAgainstResolvedPromiseTuple<
-            FunctionType
-        >>
-    ) => {
-    tester([...functionTestTuple])(
-        `%p === ${functionName}(%p, ...)`,
-        (async (
-            expected: Promise<ReturnType<FunctionType> | TestSymbol>,
-            ...parameters: Parameters<FunctionType>
-        ) => {
-            expectExpectedType<ReturnType<FunctionType>>(
-                callback(...parameters) as Matchers<void> | void,
-                await expected
-            )
-        })
-    )
-}
-/**
- * Tests each given test set (promise resolving to expected value follows by
- * various list of function parameters). It respects function signature to
- * raise compile time errors if given test set does not match given function
- * signature.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param functionTestTuple - Additional arrays of test sets to test given
- * function again.
- */
-export const testEachAgainstResolvedPromise = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        ...functionTestTuple: Array<FunctionTestAgainstResolvedPromiseTuple<
-            FunctionType
-        >>
-    ) => {
-    _testEachAgainstResolvedPromise(
-        test.each, functionName, callback, ...functionTestTuple
-    )
-}
-testEachAgainstResolvedPromise.only = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        ...functionTestTuple: Array<FunctionTestAgainstResolvedPromiseTuple<
-            FunctionType
-        >>
-    ) => {
-    _testEachAgainstResolvedPromise(
-        test.only.each, functionName, callback, ...functionTestTuple
-    )
-}
-testEachAgainstResolvedPromise.skip = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        ...functionTestTuple: Array<FunctionTestAgainstResolvedPromiseTuple<
-            FunctionType
-        >>
-    ) => {
-    _testEachAgainstResolvedPromise(
-        test.skip.each, functionName, callback, ...functionTestTuple
-    )
-}
-// endregion
-// region testEachResolvedPromise
-/**
- * Tests each given test set (expected value follows by various list of
- * function parameters). It respects function signature to raise compile time
- * errors if given test set does not match given function signature.
- * @param tester - Underling testing function to use.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param functionTestTuple - Additional arrays of test sets to test given
- * function again.
- */
-const _testEachResolvedPromise = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        tester: typeof test.each,
-        functionName: string,
-        callback: FunctionType,
-        ...functionTestTuple: Array<FunctionTestPromiseTuple<FunctionType>>
-    ) => {
-    tester([...functionTestTuple])(
-        `%p === ${functionName}(%p, ...)`,
-        ((
-            expected: TestSymbol | ThenParameter<ReturnType<FunctionType>>,
-            ...parameters: Parameters<FunctionType>
-        ): Promise<void> =>
-            expectExpectedType<
-                ThenParameter<ReturnType<FunctionType>>, Promise<void>
-            >(expect(callback(...parameters)).resolves, expected, false)
+const checkOutcome = (
+    callback: AnyFunction,
+    parameters: Array<unknown>,
+    expected: unknown,
+    outcome: TestOutcome
+): Promise<void> | void => {
+    if (outcome === 'value') {
+        expectExpectedType(
+            (expected === TEST_THROW_SYMBOL ?
+                () => callback(...parameters) as unknown :
+                callback(...parameters)
+            ) as Matchers<void> | void,
+            expected
         )
-    )
-}
-/**
- * Tests each given test set (expected value follows by various list of
- * function parameters). It respects function signature to raise compile time
- * errors if given test set does not match given function signature.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param functionTestTuple - Additional arrays of test sets to test given
- * function again.
- */
-export const testEachResolvedPromise = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        ...functionTestTuple: Array<FunctionTestPromiseTuple<FunctionType>>
-    ) => {
-    _testEachResolvedPromise(
-        test.each, functionName, callback, ...functionTestTuple
-    )
-}
-testEachResolvedPromise.only = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        ...functionTestTuple: Array<FunctionTestPromiseTuple<FunctionType>>
-    ) => {
-    _testEachResolvedPromise(
-        test.only.each, functionName, callback, ...functionTestTuple
-    )
-}
-testEachResolvedPromise.skip = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        ...functionTestTuple: Array<FunctionTestPromiseTuple<FunctionType>>
-    ) => {
-    _testEachResolvedPromise(
-        test.skip.each, functionName, callback, ...functionTestTuple
-    )
-}
-// endregion
-// region testEachResolvedPromiseAgainstResolvedPromise
-/**
- * Tests each given test set (promise resolving to expected value follows by
- * various list of function parameters). It respects function signature to
- * raise compile time errors if given test set does not match given function
- * signature.
- * @param tester - Underling testing function to use.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param functionTestTuple - Additional arrays of test sets to test given
- * function again.
- */
-const _testEachResolvedPromiseAgainstResolvedPromise = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        tester: typeof test.each,
-        functionName: string,
-        callback: FunctionType,
-        ...functionTestTuple: Array<
-            FunctionTestPromiseAgainstResolvedPromiseTuple<FunctionType>
-        >
-    ) => {
-    tester([...functionTestTuple])(
-        `%p === ${functionName}(%p, ...)`,
-        (async (
-            expected: (
-                Promise<ThenParameter<ReturnType<FunctionType>> | TestSymbol>
-            ),
-            ...parameters: Parameters<FunctionType>
-        ): Promise<void> =>
-            expectExpectedType<
-                ThenParameter<ReturnType<FunctionType>>, Promise<void>
-            >(expect(callback(...parameters)).resolves, await expected, false)
-        )
-    )
-}
-/**
- * Tests each given test set (expected value follows by various list of
- * function parameters). It respects function signature to raise compile time
- * errors if given test set does not match given function signature.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param functionTestTuple - Additional arrays of test sets to test given
- * function again.
- */
-export const testEachResolvedPromiseAgainstResolvedPromise = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        ...functionTestTuple: Array<
-            FunctionTestPromiseAgainstResolvedPromiseTuple<FunctionType>
-        >
-    ) => {
-    _testEachResolvedPromiseAgainstResolvedPromise(
-        test.each, functionName, callback, ...functionTestTuple
-    )
-}
-testEachResolvedPromise.only = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        ...functionTestTuple: Array<
-            FunctionTestPromiseAgainstResolvedPromiseTuple<FunctionType>
-        >
-    ) => {
-    _testEachResolvedPromiseAgainstResolvedPromise(
-        test.only.each, functionName, callback, ...functionTestTuple
-    )
-}
-testEachResolvedPromise.skip = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        ...functionTestTuple: Array<
-            FunctionTestPromiseAgainstResolvedPromiseTuple<FunctionType>
-        >
-    ) => {
-    _testEachResolvedPromiseAgainstResolvedPromise(
-        test.skip.each, functionName, callback, ...functionTestTuple
-    )
-}
-// endregion
-// region testEachRejectedPromise
-/**
- * Tests each given test set (expected value follows by various list of
- * function parameters). It respects function signature to raise compile time
- * errors if given test set does not match given function signature.
- * @param tester - Underling testing function to use.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param functionTestTuple - Additional arrays of test sets to test given
- * function again.
- */
-const _testEachRejectedPromise = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        tester: typeof test.each,
-        functionName: string,
-        callback: FunctionType,
-        ...functionTestTuple: Array<FunctionTestPromiseRejectionTuple<
-            FunctionType
-        >>
-    ) => {
-    tester([...functionTestTuple])(
-        `%p === ${functionName}(%p, ...)`,
-        ((
-            expected: Error | TestSymbol,
-            ...parameters: Parameters<FunctionType>
-        ): Promise<void> =>
-            expectExpectedType<Error, Promise<void>>(
-                expect(callback(...parameters)).rejects, expected, false
-            )
-        )
-    )
-}
-/**
- * Tests each given test set (expected value follows by various list of
- * function parameters). It respects function signature to raise compile time
- * errors if given test set does not match given function signature.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param functionTestTuple - Additional arrays of test sets to test given
- * function again.
- */
-export const testEachRejectedPromise = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        ...functionTestTuple: Array<FunctionTestPromiseRejectionTuple<
-            FunctionType
-        >>
-    ) => {
-    _testEachRejectedPromise(
-        test.each, functionName, callback, ...functionTestTuple
-    )
-}
-testEachRejectedPromise.only = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        ...functionTestTuple: Array<FunctionTestPromiseRejectionTuple<
-            FunctionType
-        >>
-    ) => {
-    _testEachRejectedPromise(
-        test.only.each, functionName, callback, ...functionTestTuple
-    )
-}
-testEachRejectedPromise.skip = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        ...functionTestTuple: Array<FunctionTestPromiseRejectionTuple<
-            FunctionType
-        >>
-    ) => {
-    _testEachRejectedPromise(
-        test.skip.each, functionName, callback, ...functionTestTuple
-    )
-}
-// endregion
-// region testEachRejectedPromiseAgainstResolvedPromise
-/**
- * Tests each given test set (promise resolving to expected value follows by
- * various list of function parameters). It respects function signature to
- * raise compile time errors if given test set does not match given function
- * signature.
- * @param tester - Underling testing function to use.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param functionTestTuple - Additional arrays of test sets to test given
- * function again.
- */
-const _testEachRejectedPromiseAgainstResolvedPromise = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        tester: typeof test.each,
-        functionName: string,
-        callback: FunctionType,
-        ...functionTestTuple: Array<
-            FunctionTestPromiseRejectionAgainstResolvedPromiseTuple<
-                FunctionType
-            >
-        >
-    ) => {
-    tester([...functionTestTuple])(
-        `%p === ${functionName}(%p, ...)`,
-        (async (
-            expected: Promise<Error | TestSymbol>,
-            ...parameters: Parameters<FunctionType>
-        ): Promise<void> =>
-            expectExpectedType<Error, Promise<void>>(
-                expect(callback(...parameters)).rejects, await expected, false
-            )
-        )
-    )
-}
-/**
- * Tests each given test set (expected value follows by various list of
- * function parameters). It respects function signature to raise compile time
- * errors if given test set does not match given function signature.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param functionTestTuple - Additional arrays of test sets to test given
- * function again.
- */
-export const testEachRejectedPromiseAgainstResolvedPromise = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        ...functionTestTuple: Array<
-            FunctionTestPromiseRejectionAgainstResolvedPromiseTuple<
-               FunctionType
-            >
-        >
-    ) => {
-    _testEachRejectedPromiseAgainstResolvedPromise(
-        test.each, functionName, callback, ...functionTestTuple
-    )
-}
-testEachRejectedPromiseAgainstResolvedPromise.only = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        ...functionTestTuple: Array<
-            FunctionTestPromiseRejectionAgainstResolvedPromiseTuple<
-                FunctionType
-            >
-        >
-    ) => {
-    _testEachRejectedPromiseAgainstResolvedPromise(
-        test.only.each, functionName, callback, ...functionTestTuple
-    )
-}
-testEachRejectedPromiseAgainstResolvedPromise.skip = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        ...functionTestTuple: Array<
-            FunctionTestPromiseRejectionAgainstResolvedPromiseTuple<
-                FunctionType
-            >
-        >
-    ) => {
-    _testEachRejectedPromiseAgainstResolvedPromise(
-        test.skip.each, functionName, callback, ...functionTestTuple
-    )
-}
-// endregion
-// region testEachSingleParameterAgainstSameExpectation
-/**
- * Tests each given single parameter against same given expected value. It
- * respects function signature to raise compile time errors if given test set
- * does not match given function signature.
- * @param tester - Underling testing function to use.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param expected - Value to check each function call return value against.
- * @param parameters - Additional first parameters to test given function with.
- */
-const _testEachSingleParameterAgainstSameExpectation = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        tester: typeof test.each,
-        functionName: string,
-        callback: FunctionType,
-        expected: ReturnType<FunctionType> | TestSymbol,
-        ...parameters: Array<FirstParameter<FunctionType>>
-    ) => {
-    tester([...parameters])(
-        `${represent(expected)} === ${functionName}(%p)`,
-        ((parameter: FirstParameter<FunctionType>) => {
-            expectExpectedType<ReturnType<FunctionType>>(
-                (expected === TEST_THROW_SYMBOL ?
-                    () => callback(parameter) as unknown :
-                    callback(parameter)
-                ) as Matchers<void> | void,
-                expected
-            )
-        })
-    )
-}
-/**
- * Tests each given single parameter against same given expected value. It
- * respects function signature to raise compile time errors if given test set
- * does not match given function signature.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param expected - Value to check each function call return value against.
- * @param parameters - Additional first parameters to test given function with.
- */
-export const testEachSingleParameterAgainstSameExpectation = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        expected: ReturnType<FunctionType> | TestSymbol,
-        ...parameters: Array<FirstParameter<FunctionType>>
-    ) => {
-    _testEachSingleParameterAgainstSameExpectation(
-        test.each, functionName, callback, expected, ...parameters
-    )
-}
-testEachSingleParameterAgainstSameExpectation.only = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        expected: ReturnType<FunctionType> | TestSymbol,
-        ...parameters: Array<FirstParameter<FunctionType>>
-    ) => {
-    _testEachSingleParameterAgainstSameExpectation(
-        test.only.each, functionName, callback, expected, ...parameters
-    )
-}
-testEachSingleParameterAgainstSameExpectation.skip = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        expected: ReturnType<FunctionType> | TestSymbol,
-        ...parameters: Array<FirstParameter<FunctionType>>
-    ) => {
-    _testEachSingleParameterAgainstSameExpectation(
-        test.skip.each, functionName, callback, expected, ...parameters
-    )
-}
-// endregion
-// region testEachResolvedPromiseWithSingleParameterAgainstSameExpectation
-/**
- * Tests each given single parameter against same given expected value. It
- * respects function signature to raise compile time errors if given test set
- * does not match given function signature.
- * @param tester - Underling testing function to use.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param expected - Value to check each function call return value against.
- * @param parameters - Additional first parameters to test given function with.
- */
-const _testEachResolvedPromiseWithSingleParameterAgainstSameExpectation = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        tester: typeof test.each,
-        functionName: string,
-        callback: FunctionType,
-        expected: TestSymbol | ThenParameter<ReturnType<FunctionType>>,
-        ...parameters: Array<FirstParameter<FunctionType>>
-    ) => {
-    tester([...parameters])(
-        `${represent(expected)} === ${functionName}(%p)`,
-        ((parameter: FirstParameter<FunctionType>) =>
-            expectExpectedType<
-                ThenParameter<ReturnType<FunctionType>>, Promise<void>
-            >(expect(callback(parameter)).resolves, expected, false)
-        )
-    )
-}
-/**
- * Tests each given single parameter against same given expected value. It
- * respects function signature to raise compile time errors if given test set
- * does not match given function signature.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param expected - Value to check each function call return value against.
- * @param parameters - Additional first parameters to test given function with.
- */
-export const
-    testEachResolvedPromiseWithSingleParameterAgainstSameExpectation = <
-        FunctionType extends AnyFunction = UnknownFunction
-    >(
-            functionName: string,
-            callback: FunctionType,
-            expected: TestSymbol | ThenParameter<ReturnType<FunctionType>>,
-            ...parameters: Array<FirstParameter<FunctionType>>
-        ) => {
-        _testEachResolvedPromiseWithSingleParameterAgainstSameExpectation(
-            test.each, functionName, callback, expected, ...parameters
-        )
-    }
-testEachResolvedPromiseWithSingleParameterAgainstSameExpectation.only = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        expected: TestSymbol | ThenParameter<ReturnType<FunctionType>>,
-        ...parameters: Array<FirstParameter<FunctionType>>
-    ) => {
-    _testEachResolvedPromiseWithSingleParameterAgainstSameExpectation(
-        test.only.each, functionName, callback, expected, ...parameters
-    )
-}
-testEachResolvedPromiseWithSingleParameterAgainstSameExpectation.skip = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        expected: TestSymbol | ThenParameter<ReturnType<FunctionType>>,
-        ...parameters: Array<FirstParameter<FunctionType>>
-    ) => {
-    _testEachResolvedPromiseWithSingleParameterAgainstSameExpectation(
-        test.skip.each, functionName, callback, expected, ...parameters
-    )
-}
-// endregion
-// region testEachResolvedPromiseWithSingleParameterAgainstSameResolvedPromise
-/**
- * Tests each given single parameter against same given promises resolving to
- * expected value. It respects function signature to raise compile time errors
- * if given test set does not match given function signature.
- * @param tester - Underling testing function to use.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param expected - Promise resolving to value to check each function call
- * return value against.
- * @param parameters - Additional first parameters to test given function with.
- */
-const _testEachResolvedPromiseWithSingleParameterAgainstSameResolvedPromise = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        tester: typeof test.each,
-        functionName: string,
-        callback: FunctionType,
-        expected: Promise<
-            TestSymbol | ThenParameter<ReturnType<FunctionType>>
-        >,
-        ...parameters: Array<FirstParameter<FunctionType>>
-    ) => {
-    tester([...parameters])(
-        `${represent(expected)} === ${functionName}(%p)`,
-        (async (parameter: FirstParameter<FunctionType>) =>
-            expectExpectedType<
-                Promise<ThenParameter<ReturnType<FunctionType>>>, Promise<void>
-            >(expect(callback(parameter)).resolves, await expected, false)
-        )
-    )
-}
-/**
- * Tests each given single parameter against same given promises resolving to
- * expected value. It respects function signature to raise compile time errors
- * if given test set does not match given function signature.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param expected - Promise resolving to value to check each function call
- * return value against.
- * @param parameters - Additional first parameters to test given function with.
- */
-export const
-    testEachResolvedPromiseWithSingleParameterAgainstSameResolvedPromise = <
-        FunctionType extends AnyFunction = UnknownFunction
-    >(
-            functionName: string,
-            callback: FunctionType,
-            expected: Promise<
-                TestSymbol | ThenParameter<ReturnType<FunctionType>>
-            >,
-            ...parameters: Array<FirstParameter<FunctionType>>
-        ) => {
-        _testEachResolvedPromiseWithSingleParameterAgainstSameResolvedPromise(
-            test.each, functionName, callback, expected, ...parameters
-        )
-    }
-testEachResolvedPromiseWithSingleParameterAgainstSameResolvedPromise.only = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        expected: Promise<
-            TestSymbol | ThenParameter<ReturnType<FunctionType>>
-        >,
-        ...parameters: Array<FirstParameter<FunctionType>>
-    ) => {
-    _testEachResolvedPromiseWithSingleParameterAgainstSameResolvedPromise(
-        test.only.each, functionName, callback, expected, ...parameters
-    )
-}
-testEachResolvedPromiseWithSingleParameterAgainstSameResolvedPromise.skip = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        expected: Promise<
-            TestSymbol | ThenParameter<ReturnType<FunctionType>>
-        >,
-        ...parameters: Array<FirstParameter<FunctionType>>
-    ) => {
-    _testEachResolvedPromiseWithSingleParameterAgainstSameResolvedPromise(
-        test.skip.each, functionName, callback, expected, ...parameters
-    )
-}
-// endregion
-// region testEachRejectedPromiseWithSingleParameterAgainstSameExpectation
-/**
- * Tests each given single parameter against same given expected value. It
- * respects function signature to raise compile time errors if given test set
- * does not match given function signature.
- * @param tester - Underling testing function to use.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param expected - Value to check each function call return value against.
- * @param parameters - Additional first parameters to test given function with.
- */
-const _testEachRejectedPromiseWithSingleParameterAgainstSameExpectation = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        tester: typeof test.each,
-        functionName: string,
-        callback: FunctionType,
-        expected: Error | TestSymbol,
-        ...parameters: Array<FirstParameter<FunctionType>>
-    ) => {
-    tester([...parameters])(
-        `${represent(expected)} === ${functionName}(%p)`,
-        ((parameter: FirstParameter<FunctionType>): Promise<void> =>
-            expectExpectedType<Error, Promise<void>>(
-                expect(callback(parameter)).rejects, expected, false
-            )
-        )
-    )
-}
-/**
- * Tests each given single parameter against same given expected value. It
- * respects function signature to raise compile time errors if given test set
- * does not match given function signature.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param expected - Value to check each function call return value against.
- * @param parameters - Additional first parameters to test given function with.
- */
-export const
-    testEachRejectedPromiseWithSingleParameterAgainstSameExpectation = <
-        FunctionType extends AnyFunction = UnknownFunction
-    >(
-            functionName: string,
-            callback: FunctionType,
-            expected: Error | TestSymbol,
-            ...parameters: Array<FirstParameter<FunctionType>>
-        ) => {
-        _testEachRejectedPromiseWithSingleParameterAgainstSameExpectation(
-            test.each, functionName, callback, expected, ...parameters
-        )
-    }
-testEachRejectedPromiseWithSingleParameterAgainstSameExpectation.only = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        expected: Error | TestSymbol,
-        ...parameters: Array<FirstParameter<FunctionType>>
-    ) => {
-    _testEachRejectedPromiseWithSingleParameterAgainstSameExpectation(
-        test.only.each, functionName, callback, expected, ...parameters
-    )
-}
-testEachRejectedPromiseWithSingleParameterAgainstSameExpectation.skip = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        expected: Error | TestSymbol,
-        ...parameters: Array<FirstParameter<FunctionType>>
-    ) => {
-    _testEachRejectedPromiseWithSingleParameterAgainstSameExpectation(
-        test.skip.each, functionName, callback, expected, ...parameters
-    )
-}
-// endregion
-// region testEachRejectedPromiseWithSingleParameterAgainstSameResolvedPromise
-/**
- * Tests each given single parameter against same given promise resolving
- * expected value. It respects function signature to raise compile time errors
- * if given test set does not match given function signature.
- * @param tester - Underling testing function to use.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param expected - Promise resolving to value to check each function call
- * return value against.
- * @param parameters - Additional first parameters to test given function with.
- */
-const _testEachRejectedPromiseWithSingleParameterAgainstSameResolvedPromise = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        tester: typeof test.each,
-        functionName: string,
-        callback: FunctionType,
-        expected: Promise<Error | TestSymbol>,
-        ...parameters: Array<FirstParameter<FunctionType>>
-    ) => {
-    tester([...parameters])(
-        `${represent(expected)} === ${functionName}(%p)`,
-        (async (parameter: FirstParameter<FunctionType>): Promise<void> =>
-            expectExpectedType<Error, Promise<void>>(
-                expect(callback(parameter)).rejects, await expected, false
-            )
-        )
-    )
-}
-/**
- * Tests each given single parameter against same given expected value. It
- * respects function signature to raise compile time errors if given test set
- * does not match given function signature.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param expected - Value to check each function call return value against.
- * @param parameters - Additional first parameters to test given function with.
- */
-export const
-    testEachRejectedPromiseWithSingleParameterAgainstSameResolvedPromise = <
-        FunctionType extends AnyFunction = UnknownFunction
-    >(
-            functionName: string,
-            callback: FunctionType,
-            expected: Promise<Error | TestSymbol>,
-            ...parameters: Array<FirstParameter<FunctionType>>
-        ) => {
-        _testEachRejectedPromiseWithSingleParameterAgainstSameResolvedPromise(
-            test.each, functionName, callback, expected, ...parameters
-        )
-    }
-testEachRejectedPromiseWithSingleParameterAgainstSameResolvedPromise.only = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        expected: Promise<Error | TestSymbol>,
-        ...parameters: Array<FirstParameter<FunctionType>>
-    ) => {
-    _testEachRejectedPromiseWithSingleParameterAgainstSameResolvedPromise(
-        test.only.each, functionName, callback, expected, ...parameters
-    )
-}
-testEachRejectedPromiseWithSingleParameterAgainstSameResolvedPromise.skip = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        expected: Promise<Error | TestSymbol>,
-        ...parameters: Array<FirstParameter<FunctionType>>
-    ) => {
-    _testEachRejectedPromiseWithSingleParameterAgainstSameResolvedPromise(
-        test.skip.each, functionName, callback, expected, ...parameters
-    )
-}
-// endregion
-// region testEachAgainstSameExpectation
-/**
- * Tests each given test set (various list of function parameters) against same
- * given expected value. It respects function signature to raise compile time
- * errors if given test set does not match given function signature.
- * @param tester - Underling testing function to use.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param expected - Value to check each function call return value against.
- * @param functionParameters - Additional lists of parameters to test given
- * function again.
- */
-const _testEachAgainstSameExpectation = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        tester: typeof test.each,
-        functionName: string,
-        callback: FunctionType,
-        expected: ReturnType<FunctionType> | TestSymbol,
-        ...functionParameters: Array<Parameters<FunctionType>>
-    ) => {
-    tester([...functionParameters])(
-        `${represent(expected)} === ${functionName}(%p, ...)`,
-        ((...parameters: Parameters<FunctionType>) => {
-            expectExpectedType<ReturnType<FunctionType>>(
-                (expected === TEST_THROW_SYMBOL ?
-                    () => callback(...parameters) as unknown :
-                    callback(...parameters)
-                ) as Matchers<void> | void,
-                expected
-            )
-        })
-    )
-}
-/**
- * Tests each given test set (various list of function parameters) against same
- * given expected value. It respects function signature to raise compile time
- * errors if given test set does not match given function signature.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param expected - Value to check each function call return value against.
- * @param functionParameters - Additional lists of parameters to test given
- * function again.
- */
-export const testEachAgainstSameExpectation = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        expected: ReturnType<FunctionType> | TestSymbol,
-        ...functionParameters: Array<Parameters<FunctionType>>
-    ) => {
-    _testEachAgainstSameExpectation(
-        test.each, functionName, callback, expected, ...functionParameters
-    )
-}
-testEachAgainstSameExpectation.only = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        expected: ReturnType<FunctionType> | TestSymbol,
-        ...functionParameters: Array<Parameters<FunctionType>>
-    ) => {
-    _testEachAgainstSameExpectation(
-        test.only.each, functionName, callback, expected, ...functionParameters
-    )
-}
-testEachAgainstSameExpectation.skip = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        expected: ReturnType<FunctionType> | TestSymbol,
-        ...functionParameters: Array<Parameters<FunctionType>>
-    ) => {
-    _testEachAgainstSameExpectation(
-        test.skip.each, functionName, callback, expected, ...functionParameters
-    )
-}
-// endregion
-// region testEachResolvedPromiseAgainstSameExpectation
-/**
- * Tests each given test set (various list of function parameters) against same
- * given expected value. It respects function signature to raise compile time
- * errors if given test set does not match given function signature.
- * @param tester - Underling testing function to use.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param expected - Value to check each function call return value against.
- * @param functionParameters - Additional lists of parameters to test given
- * function again.
- */
-const _testEachResolvedPromiseAgainstSameExpectation = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        tester: typeof test.each,
-        functionName: string,
-        callback: FunctionType,
-        expected: TestSymbol | ThenParameter<ReturnType<FunctionType>>,
-        ...functionParameters: Array<Parameters<FunctionType>>
-    ) => {
-    tester([...functionParameters])(
-        `${represent(expected)} === ${functionName}(%p, ...)`,
-        ((...parameters: Parameters<FunctionType>) =>
-            expectExpectedType<
-                ThenParameter<ReturnType<FunctionType>>, Promise<void>
-            >(expect(callback(...parameters)).resolves, expected, false)
-        )
-    )
-}
-/**
- * Tests each given test set (various list of function parameters) against same
- * given expected value. It respects function signature to raise compile time
- * errors if given test set does not match given function signature.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param expected - Value to check each function call return value against.
- * @param functionParameters - Additional lists of parameters to test given
- * function again.
- */
-export const testEachResolvedPromiseAgainstSameExpectation = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        expected: TestSymbol | ThenParameter<ReturnType<FunctionType>>,
-        ...functionParameters: Array<Parameters<FunctionType>>
-    ) => {
-    _testEachResolvedPromiseAgainstSameExpectation(
-        test.each, functionName, callback, expected, ...functionParameters
-    )
-}
-testEachResolvedPromiseAgainstSameExpectation.only = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        expected: TestSymbol | ThenParameter<ReturnType<FunctionType>>,
-        ...functionParameters: Array<Parameters<FunctionType>>
-    ) => {
-    _testEachResolvedPromiseAgainstSameExpectation(
-        test.only.each, functionName, callback, expected, ...functionParameters
-    )
-}
-testEachResolvedPromiseAgainstSameExpectation.skip = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        expected: TestSymbol | ThenParameter<ReturnType<FunctionType>>,
-        ...functionParameters: Array<Parameters<FunctionType>>
-    ) => {
-    _testEachResolvedPromiseAgainstSameExpectation(
-        test.skip.each, functionName, callback, expected, ...functionParameters
-    )
-}
-// endregion
-// region testEachResolvedPromiseAgainstSameResolvedPromise
-/**
- * Tests each given test set (various list of function parameters) against same
- * given promise resolving expected value. It respects function signature to
- * raise compile time errors if given test set does not match given function
- * signature.
- * @param tester - Underling testing function to use.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param expected - Promise resolving to value to check each function call
- * return value against.
- * @param functionParameters - Additional lists of parameters to test given
- * function again.
- */
-const _testEachResolvedPromiseAgainstSameResolvedPromise = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        tester: typeof test.each,
-        functionName: string,
-        callback: FunctionType,
-        expected: Promise<
-            TestSymbol | ThenParameter<ReturnType<FunctionType>>
-        >,
-        ...functionParameters: Array<Parameters<FunctionType>>
-    ) => {
-    tester([...functionParameters])(
-        `${represent(expected)} === ${functionName}(%p, ...)`,
-        (async (...parameters: Parameters<FunctionType>) =>
-            expectExpectedType<
-                ThenParameter<ReturnType<FunctionType>>, Promise<void>
-            >(expect(callback(...parameters)).resolves, await expected, false)
-        )
-    )
-}
-/**
- * Tests each given test set (various list of function parameters) against same
- * given promise resolving expected value. It respects function signature to
- * raise compile time errors if given test set does not match given function
- * signature.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param expected - Promise resolving to value to check each function call
- * return value against.
- * @param functionParameters - Additional lists of parameters to test given
- * function again.
- */
-export const testEachResolvedPromiseAgainstSameResolvedPromise = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        expected: Promise<TestSymbol | ThenParameter<ReturnType<FunctionType>>>,
-        ...functionParameters: Array<Parameters<FunctionType>>
-    ) => {
-    _testEachResolvedPromiseAgainstSameResolvedPromise(
-        test.each, functionName, callback, expected, ...functionParameters
-    )
-}
-testEachResolvedPromiseAgainstSameResolvedPromise.only = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        expected: Promise<TestSymbol | ThenParameter<ReturnType<FunctionType>>>,
-        ...functionParameters: Array<Parameters<FunctionType>>
-    ) => {
-    _testEachResolvedPromiseAgainstSameResolvedPromise(
-        test.only.each, functionName, callback, expected, ...functionParameters
-    )
-}
-testEachResolvedPromiseAgainstSameResolvedPromise.skip = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        expected: Promise<TestSymbol | ThenParameter<ReturnType<FunctionType>>>,
-        ...functionParameters: Array<Parameters<FunctionType>>
-    ) => {
-    _testEachResolvedPromiseAgainstSameResolvedPromise(
-        test.skip.each, functionName, callback, expected, ...functionParameters
-    )
-}
-// endregion
-// region testEachRejectedPromiseAgainstSameExpectation
-/**
- * Tests each given test set (various list of function parameters) against same
- * given expected value. It respects function signature to raise compile time
- * errors if given test set does not match given function signature.
- * @param tester - Underling testing function to use.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param expected - Value to check each function call return value against.
- * @param functionParameters - Additional lists of parameters to test given
- * function again.
- */
-const _testEachRejectedPromiseAgainstSameExpectation = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        tester: typeof test.each,
-        functionName: string,
-        callback: FunctionType,
-        expected: Error | TestSymbol,
-        ...functionParameters: Array<Parameters<FunctionType>>
-    ) => {
-    tester([...functionParameters])(
-        `${represent(expected)} === ${functionName}(%p, ...)`,
-        ((...parameters: Parameters<FunctionType>): Promise<void> =>
-            expectExpectedType<Error, Promise<void>>(
-                expect(callback(...parameters)).rejects, expected, false
-            )
-        )
-    )
-}
-/**
- * Tests each given test set (various list of function parameters) against same
- * given expected value. It respects function signature to raise compile time
- * errors if given test set does not match given function signature.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param expected - Value to check each function call return value against.
- * @param functionParameters - Additional lists of parameters to test given
- * function again.
- */
-export const testEachRejectedPromiseAgainstSameExpectation = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        expected: Error | TestSymbol,
-        ...functionParameters: Array<Parameters<FunctionType>>
-    ) => {
-    _testEachRejectedPromiseAgainstSameExpectation(
-        test.each, functionName, callback, expected, ...functionParameters
-    )
-}
-testEachRejectedPromiseAgainstSameExpectation.only = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        expected: Error | TestSymbol,
-        ...functionParameters: Array<Parameters<FunctionType>>
-    ) => {
-    _testEachRejectedPromiseAgainstSameExpectation(
-        test.only.each, functionName, callback, expected, ...functionParameters
-    )
-}
-testEachRejectedPromiseAgainstSameExpectation.skip = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        expected: Error | TestSymbol,
-        ...functionParameters: Array<Parameters<FunctionType>>
-    ) => {
-    _testEachRejectedPromiseAgainstSameExpectation(
-        test.skip.each, functionName, callback, expected, ...functionParameters
-    )
-}
-// endregion
-// region testEachRejectedPromiseAgainstSameResolvedPromise
-/**
- * Tests each given test set (various list of function parameters) against same
- * given promise resolving expected value. It respects function signature to
- * raise compile time errors if given test set does not match given function
- * signature.
- * @param tester - Underling testing function to use.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param expected - Promise resolving to Value to check each function call
- * return value against.
- * @param functionParameters - Additional lists of parameters to test given
- * function again.
- */
-const _testEachRejectedPromiseAgainstSameResolvedPromise = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        tester: typeof test.each,
-        functionName: string,
-        callback: FunctionType,
-        expected: Promise<Error | TestSymbol>,
-        ...functionParameters: Array<Parameters<FunctionType>>
-    ) => {
-    tester([...functionParameters])(
-        `${represent(expected)} === ${functionName}(%p, ...)`,
-        (async (...parameters: Parameters<FunctionType>): Promise<void> =>
-            expectExpectedType<Error, Promise<void>>(
-                expect(callback(...parameters)).rejects, await expected, false
-            )
-        )
-    )
-}
-/**
- * Tests each given test set (various list of function parameters) against same
- * given promise resolving expected value. It respects function signature to
- * raise compile time errors if given test set does not match given function
- * signature.
- * @param functionName - Function description to test.
- * @param callback - Function reference to test.
- * @param expected - Promise resolving to value to check each function call
- * return value against.
- * @param functionParameters - Additional lists of parameters to test given
- * function again.
- */
-export const testEachRejectedPromiseAgainstSameResolvedPromise = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        expected: Promise<Error | TestSymbol>,
-        ...functionParameters: Array<Parameters<FunctionType>>
-    ) => {
-    _testEachRejectedPromiseAgainstSameResolvedPromise(
-        test.each, functionName, callback, expected, ...functionParameters
-    )
-}
-testEachRejectedPromiseAgainstSameResolvedPromise.only = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        expected: Promise<Error | TestSymbol>,
-        ...functionParameters: Array<Parameters<FunctionType>>
-    ) => {
-    _testEachRejectedPromiseAgainstSameResolvedPromise(
-        test.only.each, functionName, callback, expected, ...functionParameters
-    )
-}
-testEachRejectedPromiseAgainstSameResolvedPromise.skip = <
-    FunctionType extends AnyFunction = UnknownFunction
->(
-        functionName: string,
-        callback: FunctionType,
-        expected: Promise<Error | TestSymbol>,
-        ...functionParameters: Array<Parameters<FunctionType>>
-    ) => {
-    _testEachRejectedPromiseAgainstSameResolvedPromise(
-        test.skip.each, functionName, callback, expected, ...functionParameters
-    )
-}
-// endregion
 
-export default testEach
+        return
+    }
+
+    return expectExpectedType<unknown, Promise<void>>(
+        expect(callback(...parameters))[outcome],
+        expected,
+        false
+    )
+}
+/**
+ * Creates a test case implementation checking given outcome. Given
+ * expectations are awaited first if they are promises.
+ * @param callback - Function to test.
+ * @param outcome - Kind of outcome to check.
+ * @param expectedIsPromise - Whether expectations are given as promises.
+ * @returns Test case implementation taking the expectation and the
+ * parameters to call given function with.
+ */
+const createCheck = (
+    callback: AnyFunction, outcome: TestOutcome, expectedIsPromise: boolean
+) =>
+    expectedIsPromise ?
+        async (
+            expected: unknown, parameters: Array<unknown>
+        ): Promise<void> => checkOutcome(
+            callback, parameters, await expected, outcome
+        ) :
+        (expected: unknown, parameters: Array<unknown>): Promise<void> | void =>
+            checkOutcome(callback, parameters, expected, outcome)
+/**
+ * Creates a runner for test sets consisting of the expected value followed
+ * by the parameters to call the tested function with.
+ * @param outcome - Kind of outcome to check.
+ * @param expectedIsPromise - Whether expectations are given as promises.
+ * @returns Created runner.
+ */
+const runEachTuple = (
+    outcome: TestOutcome, expectedIsPromise: boolean
+): TestRunner =>
+    (tester, functionName, callback, ...functionTestTuple): void => {
+        const check = createCheck(
+            callback as AnyFunction, outcome, expectedIsPromise
+        )
+
+        tester(functionTestTuple as Array<Array<unknown>>)(
+            `%p === ${functionName as string}(%p, ...)`,
+            (expected: unknown, ...parameters: Array<unknown>) =>
+                check(expected, parameters)
+        )
+    }
+/**
+ * Creates a runner for lists of parameters to call the tested function with
+ * checked against the same expected value.
+ * @param outcome - Kind of outcome to check.
+ * @param expectedIsPromise - Whether the expectation is given as promise.
+ * @returns Created runner.
+ */
+const runEachAgainstSameExpectation = (
+    outcome: TestOutcome, expectedIsPromise: boolean
+): TestRunner =>
+    (
+        tester, functionName, callback, expected, ...functionParameters
+    ): void => {
+        const check = createCheck(
+            callback as AnyFunction, outcome, expectedIsPromise
+        )
+
+        tester(functionParameters as Array<Array<unknown>>)(
+            `${represent(expected)} === ${functionName as string}(%p, ...)`,
+            (...parameters: Array<unknown>) => check(expected, parameters)
+        )
+    }
+/**
+ * Creates a runner for single (first) parameters to call the tested function
+ * with checked against the same expected value.
+ * @param outcome - Kind of outcome to check.
+ * @param expectedIsPromise - Whether the expectation is given as promise.
+ * @returns Created runner.
+ */
+const runEachSingleParameterAgainstSameExpectation = (
+    outcome: TestOutcome, expectedIsPromise: boolean
+): TestRunner =>
+    (tester, functionName, callback, expected, ...parameters): void => {
+        const check = createCheck(
+            callback as AnyFunction, outcome, expectedIsPromise
+        )
+
+        tester(parameters)(
+            `${represent(expected)} === ${functionName as string}(%p)`,
+            (parameter: unknown) => check(expected, [parameter])
+        )
+    }
+/**
+ * Creates a test helper function from given runner which additionally
+ * provides "only" and "skip" variants like jest's "test" does.
+ * @param run - Runner registering the test cases.
+ * @returns Created test helper function.
+ */
+const createTestEachFunction = <Signature extends AnyFunction>(
+    run: TestRunner
+): Signature & {only: Signature, skip: Signature} => {
+    /**
+     * Creates a test helper function for given jest tester.
+     * @param tester - Underling testing function to use.
+     * @returns Created test helper function.
+     */
+    const bind = (tester: typeof test.each): Signature =>
+        ((...parameters: Array<unknown>): void => {
+            run(tester, ...parameters)
+        }) as Signature
+
+    return Object.assign(
+        bind(test.each),
+        {only: bind(test.only.each), skip: bind(test.skip.each)}
+    )
+}
+// endregion
+export type TestEach = <
+    FunctionType extends AnyFunction = UnknownFunction
+>(
+    functionName: string,
+    callback: FunctionType,
+    ...functionTestTuple: Array<FunctionTestTuple<FunctionType>>
+) => void
+/**
+ * Tests each given test set (expected value follows by various list of
+ * function parameters). It respects function signature to raise compile time
+ * errors if given test set does not match given function signature.
+ * @param functionName - Function description to test.
+ * @param callback - Function reference to test.
+ * @param functionTestTuple - Additional arrays of test sets to test given
+ * function again.
+ */
+export const testEach =
+    createTestEachFunction<TestEach>(runEachTuple('value', false))
+export type TestEachAgainstPromise = <
+    FunctionType extends AnyFunction = UnknownFunction
+>(
+    functionName: string,
+    callback: FunctionType,
+    ...functionTestTuple: Array<
+        FunctionTestAgainstResolvedPromiseTuple<FunctionType>
+    >
+) => void
+/**
+ * Tests each given test set (promise resolving to expected value follows by
+ * various list of function parameters). It respects function signature to
+ * raise compile time errors if given test set does not match given function
+ * signature.
+ * @param functionName - Function description to test.
+ * @param callback - Function reference to test.
+ * @param functionTestTuple - Additional arrays of test sets to test given
+ * function again.
+ */
+export const testEachAgainstResolvedPromise =
+    createTestEachFunction<TestEachAgainstPromise>(
+        runEachTuple('value', true)
+    )
+export type TestEachResolved = <
+    FunctionType extends AnyFunction = UnknownFunction
+>(
+    functionName: string,
+    callback: FunctionType,
+    ...functionTestTuple: Array<FunctionTestPromiseTuple<FunctionType>>
+) => void
+/**
+ * Tests each given test set (expected value follows by various list of
+ * function parameters). It respects function signature to raise compile time
+ * errors if given test set does not match given function signature.
+ * @param functionName - Function description to test.
+ * @param callback - Function reference to test.
+ * @param functionTestTuple - Additional arrays of test sets to test given
+ * function again.
+ */
+export const testEachResolvedPromise =
+    createTestEachFunction<TestEachResolved>(
+        runEachTuple('resolves', false)
+    )
+export type TestEachResolvedAgainstPromise = <
+    FunctionType extends AnyFunction = UnknownFunction
+>(
+    functionName: string,
+    callback: FunctionType,
+    ...functionTestTuple: Array<
+        FunctionTestPromiseAgainstResolvedPromiseTuple<FunctionType>
+    >
+) => void
+/**
+ * Tests each given test set (expected value follows by various list of
+ * function parameters). It respects function signature to raise compile time
+ * errors if given test set does not match given function signature.
+ * @param functionName - Function description to test.
+ * @param callback - Function reference to test.
+ * @param functionTestTuple - Additional arrays of test sets to test given
+ * function again.
+ */
+export const testEachResolvedPromiseAgainstResolvedPromise =
+    createTestEachFunction<TestEachResolvedAgainstPromise>(
+        runEachTuple('resolves', true)
+    )
+export type TestEachRejected = <
+    FunctionType extends AnyFunction = UnknownFunction
+>(
+    functionName: string,
+    callback: FunctionType,
+    ...functionTestTuple: Array<
+        FunctionTestPromiseRejectionTuple<FunctionType>
+    >
+) => void
+/**
+ * Tests each given test set (expected value follows by various list of
+ * function parameters). It respects function signature to raise compile time
+ * errors if given test set does not match given function signature.
+ * @param functionName - Function description to test.
+ * @param callback - Function reference to test.
+ * @param functionTestTuple - Additional arrays of test sets to test given
+ * function again.
+ */
+export const testEachRejectedPromise =
+    createTestEachFunction<TestEachRejected>(
+        runEachTuple('rejects', false)
+    )
+export type TestEachRejectedAgainstPromise = <
+    FunctionType extends AnyFunction = UnknownFunction
+>(
+    functionName: string,
+    callback: FunctionType,
+    ...functionTestTuple: Array<
+        FunctionTestPromiseRejectionAgainstResolvedPromiseTuple<FunctionType>
+    >
+) => void
+/**
+ * Tests each given test set (expected value follows by various list of
+ * function parameters). It respects function signature to raise compile time
+ * errors if given test set does not match given function signature.
+ * @param functionName - Function description to test.
+ * @param callback - Function reference to test.
+ * @param functionTestTuple - Additional arrays of test sets to test given
+ * function again.
+ */
+export const testEachRejectedPromiseAgainstResolvedPromise =
+    createTestEachFunction<TestEachRejectedAgainstPromise>(
+        runEachTuple('rejects', true)
+    )
+export type TestEachSingleParameter = <
+    FunctionType extends AnyFunction = UnknownFunction
+>(
+    functionName: string,
+    callback: FunctionType,
+    expected: ReturnType<FunctionType> | TestSymbol,
+    ...parameters: Array<FirstParameter<FunctionType>>
+) => void
+/**
+ * Tests each given single parameter against same given expected value. It
+ * respects function signature to raise compile time errors if given test set
+ * does not match given function signature.
+ * @param functionName - Function description to test.
+ * @param callback - Function reference to test.
+ * @param expected - Value to check each function call return value against.
+ * @param parameters - Additional first parameters to test given function with.
+ */
+export const testEachSingleParameterAgainstSameExpectation =
+    createTestEachFunction<TestEachSingleParameter>(
+        runEachSingleParameterAgainstSameExpectation('value', false)
+    )
+export type TestEachSingleParameterResolved = <
+    FunctionType extends AnyFunction = UnknownFunction
+>(
+    functionName: string,
+    callback: FunctionType,
+    expected: TestSymbol | ThenParameter<ReturnType<FunctionType>>,
+    ...parameters: Array<FirstParameter<FunctionType>>
+) => void
+/**
+ * Tests each given single parameter against same given expected value. It
+ * respects function signature to raise compile time errors if given test set
+ * does not match given function signature.
+ * @param functionName - Function description to test.
+ * @param callback - Function reference to test.
+ * @param expected - Value to check each function call return value against.
+ * @param parameters - Additional first parameters to test given function with.
+ */
+export const testEachResolvedPromiseWithSingleParameterAgainstSameExpectation =
+    createTestEachFunction<TestEachSingleParameterResolved>(
+        runEachSingleParameterAgainstSameExpectation('resolves', false)
+    )
+export type TestEachSingleParameterResolvedAgainstPromise = <
+    FunctionType extends AnyFunction = UnknownFunction
+>(
+    functionName: string,
+    callback: FunctionType,
+    expected: Promise<TestSymbol | ThenParameter<ReturnType<FunctionType>>>,
+    ...parameters: Array<FirstParameter<FunctionType>>
+) => void
+/**
+ * Tests each given single parameter against same given promises resolving to
+ * expected value. It respects function signature to raise compile time errors
+ * if given test set does not match given function signature.
+ * @param functionName - Function description to test.
+ * @param callback - Function reference to test.
+ * @param expected - Promise resolving to value to check each function call
+ * return value against.
+ * @param parameters - Additional first parameters to test given function with.
+ */
+export const
+    testEachResolvedPromiseWithSingleParameterAgainstSameResolvedPromise =
+        createTestEachFunction<TestEachSingleParameterResolvedAgainstPromise>(
+            runEachSingleParameterAgainstSameExpectation('resolves', true)
+        )
+export type TestEachSingleParameterRejected = <
+    FunctionType extends AnyFunction = UnknownFunction
+>(
+    functionName: string,
+    callback: FunctionType,
+    expected: Error | TestSymbol,
+    ...parameters: Array<FirstParameter<FunctionType>>
+) => void
+/**
+ * Tests each given single parameter against same given expected value. It
+ * respects function signature to raise compile time errors if given test set
+ * does not match given function signature.
+ * @param functionName - Function description to test.
+ * @param callback - Function reference to test.
+ * @param expected - Value to check each function call return value against.
+ * @param parameters - Additional first parameters to test given function with.
+ */
+export const testEachRejectedPromiseWithSingleParameterAgainstSameExpectation =
+    createTestEachFunction<TestEachSingleParameterRejected>(
+        runEachSingleParameterAgainstSameExpectation('rejects', false)
+    )
+export type TestEachSingleParameterRejectedAgainstPromise = <
+    FunctionType extends AnyFunction = UnknownFunction
+>(
+    functionName: string,
+    callback: FunctionType,
+    expected: Promise<Error | TestSymbol>,
+    ...parameters: Array<FirstParameter<FunctionType>>
+) => void
+/**
+ * Tests each given single parameter against same given expected value. It
+ * respects function signature to raise compile time errors if given test set
+ * does not match given function signature.
+ * @param functionName - Function description to test.
+ * @param callback - Function reference to test.
+ * @param expected - Value to check each function call return value against.
+ * @param parameters - Additional first parameters to test given function with.
+ */
+export const
+    testEachRejectedPromiseWithSingleParameterAgainstSameResolvedPromise =
+        createTestEachFunction<TestEachSingleParameterRejectedAgainstPromise>(
+            runEachSingleParameterAgainstSameExpectation('rejects', true)
+        )
+export type TestEachSameExpectation = <
+    FunctionType extends AnyFunction = UnknownFunction
+>(
+    functionName: string,
+    callback: FunctionType,
+    expected: ReturnType<FunctionType> | TestSymbol,
+    ...functionParameters: Array<Parameters<FunctionType>>
+) => void
+/**
+ * Tests each given test set (various list of function parameters) against same
+ * given expected value. It respects function signature to raise compile time
+ * errors if given test set does not match given function signature.
+ * @param functionName - Function description to test.
+ * @param callback - Function reference to test.
+ * @param expected - Value to check each function call return value against.
+ * @param functionParameters - Additional lists of parameters to test given
+ * function again.
+ */
+export const testEachAgainstSameExpectation =
+    createTestEachFunction<TestEachSameExpectation>(
+        runEachAgainstSameExpectation('value', false)
+    )
+export type TestEachSameExpectationResolved = <
+    FunctionType extends AnyFunction = UnknownFunction
+>(
+    functionName: string,
+    callback: FunctionType,
+    expected: TestSymbol | ThenParameter<ReturnType<FunctionType>>,
+    ...functionParameters: Array<Parameters<FunctionType>>
+) => void
+/**
+ * Tests each given test set (various list of function parameters) against same
+ * given expected value. It respects function signature to raise compile time
+ * errors if given test set does not match given function signature.
+ * @param functionName - Function description to test.
+ * @param callback - Function reference to test.
+ * @param expected - Value to check each function call return value against.
+ * @param functionParameters - Additional lists of parameters to test given
+ * function again.
+ */
+export const testEachResolvedPromiseAgainstSameExpectation =
+    createTestEachFunction<TestEachSameExpectationResolved>(
+        runEachAgainstSameExpectation('resolves', false)
+    )
+export type TestEachSameExpectationResolvedAgainstPromise = <
+    FunctionType extends AnyFunction = UnknownFunction
+>(
+    functionName: string,
+    callback: FunctionType,
+    expected: Promise<TestSymbol | ThenParameter<ReturnType<FunctionType>>>,
+    ...functionParameters: Array<Parameters<FunctionType>>
+) => void
+/**
+ * Tests each given test set (various list of function parameters) against same
+ * given promise resolving expected value. It respects function signature to
+ * raise compile time errors if given test set does not match given function
+ * signature.
+ * @param functionName - Function description to test.
+ * @param callback - Function reference to test.
+ * @param expected - Promise resolving to value to check each function call
+ * return value against.
+ * @param functionParameters - Additional lists of parameters to test given
+ * function again.
+ */
+export const testEachResolvedPromiseAgainstSameResolvedPromise =
+    createTestEachFunction<TestEachSameExpectationResolvedAgainstPromise>(
+        runEachAgainstSameExpectation('resolves', true)
+    )
+export type TestEachSameExpectationRejected = <
+    FunctionType extends AnyFunction = UnknownFunction
+>(
+    functionName: string,
+    callback: FunctionType,
+    expected: Error | TestSymbol,
+    ...functionParameters: Array<Parameters<FunctionType>>
+) => void
+/**
+ * Tests each given test set (various list of function parameters) against same
+ * given expected value. It respects function signature to raise compile time
+ * errors if given test set does not match given function signature.
+ * @param functionName - Function description to test.
+ * @param callback - Function reference to test.
+ * @param expected - Value to check each function call return value against.
+ * @param functionParameters - Additional lists of parameters to test given
+ * function again.
+ */
+export const testEachRejectedPromiseAgainstSameExpectation =
+    createTestEachFunction<TestEachSameExpectationRejected>(
+        runEachAgainstSameExpectation('rejects', false)
+    )
+export type TestEachSameExpectationRejectedAgainstPromise = <
+    FunctionType extends AnyFunction = UnknownFunction
+>(
+    functionName: string,
+    callback: FunctionType,
+    expected: Promise<Error | TestSymbol>,
+    ...functionParameters: Array<Parameters<FunctionType>>
+) => void
+/**
+ * Tests each given test set (various list of function parameters) against same
+ * given promise resolving expected value. It respects function signature to
+ * raise compile time errors if given test set does not match given function
+ * signature.
+ * @param functionName - Function description to test.
+ * @param callback - Function reference to test.
+ * @param expected - Promise resolving to value to check each function call
+ * return value against.
+ * @param functionParameters - Additional lists of parameters to test given
+ * function again.
+ */
+export const testEachRejectedPromiseAgainstSameResolvedPromise =
+    createTestEachFunction<TestEachSameExpectationRejectedAgainstPromise>(
+        runEachAgainstSameExpectation('rejects', true)
+    )

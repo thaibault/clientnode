@@ -54,24 +54,29 @@ export type ParametersExceptFirst<FunctionType> = FunctionType extends
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 export type FunctionTestTuple<FunctionType extends AnyFunction> =
-    [ReturnType<FunctionType>, ...Parameters<FunctionType>]
+    [ReturnType<FunctionType> | TestSymbol, ...Parameters<FunctionType>]
 export type FunctionTestAgainstResolvedPromiseTuple<
     FunctionType extends AnyFunction
-> = [Promise<ReturnType<FunctionType>>, ...Parameters<FunctionType>]
-export type FunctionTestPromiseTuple<FunctionType extends AnyFunction> =
-    [ThenParameter<ReturnType<FunctionType>>, ...Parameters<FunctionType>]
+> = [
+    Promise<ReturnType<FunctionType> | TestSymbol>,
+    ...Parameters<FunctionType>
+]
+export type FunctionTestPromiseTuple<FunctionType extends AnyFunction> = [
+    TestSymbol | ThenParameter<ReturnType<FunctionType>>,
+    ...Parameters<FunctionType>
+]
 export type FunctionTestPromiseAgainstResolvedPromiseTuple<
     FunctionType extends AnyFunction
 > = [
-    Promise<ThenParameter<ReturnType<FunctionType>>>,
+    Promise<TestSymbol | ThenParameter<ReturnType<FunctionType>>>,
     ...Parameters<FunctionType>
 ]
 export type FunctionTestPromiseRejectionTuple<
     FunctionType extends AnyFunction
-> = [Error, ...Parameters<FunctionType>]
+> = [Error | TestSymbol, ...Parameters<FunctionType>]
 export type FunctionTestPromiseRejectionAgainstResolvedPromiseTuple<
     FunctionType extends AnyFunction
-> = [Promise<Error>, ...Parameters<FunctionType>]
+> = [Promise<Error | TestSymbol>, ...Parameters<FunctionType>]
 
 export type TestSymbol = (
     typeof TEST_DEFINED_SYMBOL |
