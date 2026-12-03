@@ -290,39 +290,48 @@ export const checkUnreachability = async (
              * resulting error or "null" if another attempt has been scheduled.
              */
             const wrapper = async (): Promise<Error | Response | null> => {
+                let response: Response
                 try {
-                    const response: Response =
-                        // @ts-expect-error Already wrapped in try catch.
-                        await globalContext.fetch(url, options.options)
-
-                    if (timedOut)
-                        return response
-
-                    const result: Error | null = check(response)
-                    if (result) {
-                        timer.clear()
-                        resolve(result)
-
-                        return result
-                    }
-
-                    currentlyRunningTimer = timeout(
-                        options.pollIntervalInSeconds * 1000, wrapper
-                    )
-
-                    /*
-                        NOTE: A timer rejection is expected. Avoid throwing
-                        errors about unhandled promise rejections.
-                    */
-                    currentlyRunningTimer.catch(() => {
-                        // Do nothing regardless of an error.
-                    })
+                    // @ts-expect-error Already wrapped in try catch.
+                    response = await globalContext.fetch(url, options.options)
                 } catch (error) {
                     timer.clear()
                     resolve(error as Error)
 
                     return error as Error
                 }
+
+                if (timedOut)
+                    return response
+
+                let result: Error | null = null
+                try {
+                    result = check(response)
+                } catch {
+                    /*
+                        NOTE: Given url still responds with one of the given
+                        status codes, so we have to keep waiting.
+                    */
+                }
+
+                if (result) {
+                    timer.clear()
+                    resolve(result)
+
+                    return result
+                }
+
+                currentlyRunningTimer = timeout(
+                    options.pollIntervalInSeconds * 1000, wrapper
+                )
+
+                /*
+                    NOTE: A timer rejection is expected. Avoid throwing errors
+                    about unhandled promise rejections.
+                */
+                currentlyRunningTimer.catch(() => {
+                    // Do nothing regardless of an error.
+                })
 
                 return null
             }
@@ -349,15 +358,17 @@ export const checkUnreachability = async (
             )
         })
 
+    let response: Response
     try {
-        const result: Error | null =
-            check(await globalContext.fetch(url, options.options))
-
-        if (result)
-            return result
+        response = await globalContext.fetch(url, options.options)
     } catch (error) {
         return error as Error
     }
+
+    // NOTE: Throws if given url responds with one of the given status codes.
+    const result: Error | null = check(response)
+    if (result)
+        return result
 
     throw new Error(`Given url "${url}" is reachable.`)
 }

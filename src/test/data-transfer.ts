@@ -107,10 +107,47 @@ describe('data-transfer', (): void => {
         await expect(checkUnreachability(REACHABLE_URL)).rejects.toThrow(
             `Given url "${REACHABLE_URL}" is reachable.`
         )
-        await expect(checkUnreachability(
+        await expect(checkUnreachability(REACHABLE_URL, {statusCodes: 200}))
+            .rejects.toThrow(
+                `Given url "${REACHABLE_URL}" is reachable and responses ` +
+                'with status code "200".'
+            )
+        // NOTE: Other status codes indicate an unavailable resource.
+        expect(await checkUnreachability(REACHABLE_URL, {statusCodes: 301}))
+            .toStrictEqual(new Error('Given status code is not "301".'))
+
+        for (const statusCodes of [[], 200, [200, 301]])
+            await expect(checkUnreachability(
+                REACHABLE_URL,
+                {
+                    pollIntervalInSeconds: .001,
+                    statusCodes,
+                    timeoutInSeconds: .05,
+                    wait: true
+                }
+            )).rejects.toThrow('Timeout of 0.05 seconds reached.')
+    })
+    test('checkUnreachability waits until unreachable', async (
+    ): Promise<void> => {
+        let numberOfRequests = 0
+        globalContext.fetch = (): Promise<Response> => {
+            numberOfRequests += 1
+
+            return numberOfRequests < 3 ?
+                Promise.resolve({status: 200} as Response) :
+                Promise.reject(new TypeError('fetch failed'))
+        }
+
+        expect(await checkUnreachability(
             REACHABLE_URL,
-            {pollIntervalInSeconds: .001, timeoutInSeconds: .05, wait: true}
-        )).rejects.toThrow('Timeout of 0.05 seconds reached.')
+            {
+                pollIntervalInSeconds: .001,
+                statusCodes: 200,
+                timeoutInSeconds: 1,
+                wait: true
+            }
+        )).toStrictEqual(new TypeError('fetch failed'))
+        expect(numberOfRequests).toStrictEqual(3)
     })
     test('checkUnreachability with abort signal', async (
     ): Promise<void> => {
