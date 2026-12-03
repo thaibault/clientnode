@@ -21,7 +21,6 @@ import type {Mapping, ValueOf} from '../type'
 
 import {VALUE_COPY_SYMBOL} from '../constants'
 import {isObject} from '../indicators'
-
 import {represent} from './represent'
 // endregion
 /* eslint-disable jsdoc/require-description-complete-sentence */
