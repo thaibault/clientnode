@@ -228,12 +228,8 @@ export const equals = (
                                 result :
                                 result
 
-                        if (Object.prototype.hasOwnProperty.call(
-                            result, 'then'
-                        ))
-                            promises.push((
-                                result as Promise<boolean | string>
-                            ).then(determineResult))
+                        if (result instanceof Promise)
+                            promises.push(result.then(determineResult))
 
                         if (typeof result === 'string')
                             return determineResult(result)
@@ -271,12 +267,8 @@ export const equals = (
                                 result :
                                 result
 
-                        if (Object.prototype.hasOwnProperty.call(
-                            result, 'then'
-                        ))
-                            promises.push((
-                                result as Promise<boolean | string>
-                            ).then(determineResult))
+                        if (result instanceof Promise)
+                            promises.push(result.then(determineResult))
 
                         if (typeof result === 'string')
                             return determineResult(result)
@@ -300,15 +292,13 @@ export const equals = (
                                 {...options, deep: options.deep - 1}
                             )
 
-                            if (typeof result === 'boolean') {
-                                if (result) {
-                                    equal = true
-                                    break
-                                }
-                            } else
-                                subPromises.push(
-                                    result as Promise<boolean | string>
-                                )
+                            if (result instanceof Promise)
+                                subPromises.push(result)
+                            // NOTE: A string describes why values differ.
+                            else if (result === true) {
+                                equal = true
+                                break
+                            }
                         }
 
                         /**
@@ -335,7 +325,7 @@ export const equals = (
                             */
                             continue
 
-                        if (subPromises.length)
+                        if (subPromises.length) {
                             promises.push(new Promise<boolean | string>((
                                 resolve: (value: boolean | string) => void
                             ) => {
@@ -343,15 +333,19 @@ export const equals = (
                                     subPromises
                                 ).then(
                                     (results: Array<boolean | string>) => {
-                                        resolve(determineResult(
-                                            results.some((result) => result)
-                                        ))
+                                        resolve(determineResult(results.some(
+                                            (result: boolean | string) =>
+                                                result === true
+                                        )))
                                     },
                                     () => {
                                         // Do nothing.
                                     }
                                 )
                             }))
+
+                            continue
+                        }
 
                         return determineResult(false)
                     }
@@ -362,17 +356,13 @@ export const equals = (
                     if (
                         options.properties && !options.properties.includes(key)
                     )
-                        break
+                        continue
 
-                    let doBreak = false
-                    for (const exceptionPrefix of options.exceptionPrefixes)
-                        if (key.startsWith(exceptionPrefix)) {
-                            doBreak = true
-                            break
-                        }
-
-                    if (doBreak)
-                        break
+                    if (options.exceptionPrefixes.some(
+                        (exceptionPrefix: string): boolean =>
+                            key.startsWith(exceptionPrefix)
+                    ))
+                        continue
 
                     if (options.deep !== 0) {
                         const result: (
@@ -404,12 +394,8 @@ export const equals = (
                                 ) :
                                 result
 
-                        if (Object.prototype.hasOwnProperty.call(
-                            result, 'then'
-                        ))
-                            promises.push((
-                                result as Promise<boolean | string>
-                            ).then(determineResult))
+                        if (result instanceof Promise)
+                            promises.push(result.then(determineResult))
 
                         if (typeof result === 'string')
                             return determineResult(result)

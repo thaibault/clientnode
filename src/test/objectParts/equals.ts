@@ -344,4 +344,38 @@ if (typeof FileReader !== 'undefined')
             new Blob(['a']), new Blob(['b']), {compareBlobs: true}
         )).toStrictEqual(false)
     })
+if (typeof FileReader !== 'undefined')
+    test('equals nested blobs', async (): Promise<void> => {
+        const options = {compareBlobs: true}
+        const first = new Blob(['a'])
+        const second = new Blob(['b'])
+
+        for (const [expected, firstValue, secondValue] of [
+            [true, [first], [new Blob(['a'])]],
+            [false, [first], [second]],
+            [true, {a: first}, {a: new Blob(['a'])}],
+            [false, {a: first}, {a: second}],
+            [false, new Map([['a', first]]), new Map([['a', second]])],
+            [true, new Set([first]), new Set([new Blob(['a'])])],
+            [false, new Set([first]), new Set([second])]
+        ] as const)
+            expect(await equals(firstValue, secondValue, options))
+                .toStrictEqual(expected)
+
+        expect(await equals(
+            {a: [first]},
+            {a: [second]},
+            {...options, returnReasonIfNotEqual: true}
+        )).toMatch(/^a\[0\] >>> Blob\(/)
+    })
+test('equals compares all keys besides excluded ones', (): void => {
+    expect(equals({_a: 1, b: 1}, {_a: 2, b: 1}, {exceptionPrefixes: ['_']}))
+        .toStrictEqual(true)
+    expect(equals({_a: 1, b: 1}, {_a: 2, b: 2}, {exceptionPrefixes: ['_']}))
+        .toStrictEqual(false)
+    expect(equals({a: 1, b: 1}, {a: 2, b: 1}, {properties: ['b']}))
+        .toStrictEqual(true)
+    expect(equals({a: 1, b: 1}, {a: 1, b: 2}, {properties: ['b']}))
+        .toStrictEqual(false)
+})
 

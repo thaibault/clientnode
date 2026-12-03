@@ -183,6 +183,14 @@ test('unwrapProxy', (): void => {
 
     expect(unwrapProxy(wrapped)).toBe(target)
 
+    const item = {a: 1}
+    const outer = {item}
+    const unwrapped = unwrapProxy(addDynamicGetterAndSetter(
+        outer, (value: unknown): unknown => value
+    ))
+    expect(unwrapped).toBe(outer)
+    expect(unwrapped.item).toBe(item)
+
     const nested = {
         list: [{__revoke__: NOOP, __target__: 1}],
         map: new Map([['a', {__revoke__: NOOP, __target__: 2}]]),

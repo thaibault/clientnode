@@ -220,10 +220,16 @@ export const unwrapProxy = <T = unknown>(
 
         try {
             if (isFunction(object.__revoke__)) {
+                /*
+                    NOTE: Retrieve the revoke function before switching to the
+                    proxied target since the target itself usually does not
+                    provide one.
+                */
+                const revoke: () => void = object.__revoke__
                 if (isProxy(object))
                     object = object.__target__
 
-                ;(object as unknown as {__revoke__: () => void}).__revoke__()
+                revoke()
             }
         } catch {
             return object
