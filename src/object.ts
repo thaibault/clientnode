@@ -26,12 +26,14 @@ import type {
 } from './type'
 
 import {
-    CLASS_TO_TYPE_MAPPING, IGNORE_NULL_AND_UNDEFINED_SYMBOL, VALUE_COPY_SYMBOL
+    CLASS_TO_TYPE_MAPPING, IGNORE_NULL_AND_UNDEFINED_SYMBOL
 } from './constants'
 import {isFunction, isObject, isPlainObject, isMap, isSet} from './indicators'
 import {isNotANumber} from './number'
 
 import {represent} from './objectParts/represent'
+export * from './objectParts/copy'
+
 export * from './objectParts/evaluation'
 
 export * from './objectParts/proxy'
@@ -40,191 +42,6 @@ export * from './objectParts/represent'
 
 export * from './objectParts/conversion'
 
-/* eslint-disable jsdoc/require-description-complete-sentence */
-/**
- * Copies given object (of any type) into optionally given destination.
- * @param source - Object to copy.
- * @param copyBlobs - Determines whether to copy blobs as well.
- * @param recursionLimit - Specifies how deep we should traverse into given
- * object recursively.
- * @param recursionEndValue - Indicates which value to use for recursion ends.
- * Usually a reference to corresponding source value will be used.
- * @param destination - Target to copy source to.
- * @param cyclic - Indicates whether known sub structures should be copied or
- * referenced (if "true" endless loops can occur if source has cyclic
- * structures).
- * @param knownReferences - Used to avoid traversing loops and not to copy
- * references e.g. to objects not to copy (e.g. symbol polyfills).
- * @param recursionLevel - Internally used to track current recursion level in
- * given source data structure.
- * @returns Value "true" if both objects are equal and "false" otherwise.
- */
-export const copy = <Type = unknown>(
-    source: Type,
-    copyBlobs = false,
-    recursionLimit = -1,
-    recursionEndValue: unknown = VALUE_COPY_SYMBOL,
-    destination: null | Type = null,
-    cyclic = false,
-    knownReferences: Array<unknown> = [],
-    recursionLevel = 0
-): Type => {
-    /* eslint-enable jsdoc/require-description-complete-sentence */
-    if (isObject(source))
-        if (destination) {
-            if (source === destination)
-                throw new Error(
-                    `Can't copy because source and destination are ` +
-                    'identical.'
-                )
-
-            if (
-                !cyclic &&
-                ![undefined, null].includes(source as unknown as null)
-            ) {
-                const index: number = knownReferences.indexOf(source)
-                if (index !== -1)
-                    return knownReferences[index] as Type
-
-                knownReferences.push(source)
-            }
-
-            /**
-             * Copies given nested value one recursion level deeper and
-             * remembers it as known reference. Returns given value or the
-             * recursion end value if the recursion limit is reached.
-             * @param value - Value to copy.
-             * @returns The copied value.
-             */
-            const copyValue = <V>(value: V): null | V => {
-                if (
-                    recursionLimit !== -1 &&
-                    recursionLimit < recursionLevel + 1
-                )
-                    return recursionEndValue === VALUE_COPY_SYMBOL ?
-                        value :
-                        recursionEndValue as null | V
-
-                const result: null | V = copy(
-                    value,
-                    copyBlobs,
-                    recursionLimit,
-                    recursionEndValue,
-                    null,
-                    cyclic,
-                    knownReferences,
-                    recursionLevel + 1
-                )
-
-                if (
-                    !cyclic &&
-                    ![undefined, null].includes(
-                        value as unknown as null
-                    ) &&
-                    typeof value === 'object'
-                )
-                    knownReferences.push(value)
-
-                return result
-            }
-
-            if (Array.isArray(source))
-                for (const item of source)
-                    (destination as unknown as Array<unknown>)
-                        .push(copyValue(item))
-            else if (source instanceof Map)
-                for (const [key, value] of source)
-                    (destination as unknown as Map<unknown, unknown>)
-                        .set(key, copyValue(value))
-            else if (source instanceof Set)
-                for (const value of source)
-                    (destination as unknown as Set<unknown>)
-                        .add(copyValue(value))
-            else
-                for (const [key, value] of Object.entries(source))
-                    try {
-                        (destination as Mapping<ValueOf<Type>>)[key] =
-                            copyValue(value as ValueOf<Type>) as ValueOf<Type>
-                    } catch (error) {
-                        throw new Error(
-                            'Failed to copy property value object "' +
-                            `${key}": ${represent(error)}`,
-                            {cause: error}
-                        )
-                    }
-        } else {
-            if (Array.isArray(source))
-                return copy(
-                    source,
-                    copyBlobs,
-                    recursionLimit,
-                    recursionEndValue,
-                    ([] as unknown as Type),
-                    cyclic,
-                    knownReferences,
-                    recursionLevel
-                )
-
-            if (source instanceof Map)
-                return copy(
-                    source,
-                    copyBlobs,
-                    recursionLimit,
-                    recursionEndValue,
-                    (new Map() as unknown as Type),
-                    cyclic,
-                    knownReferences,
-                    recursionLevel
-                )
-
-            if (source instanceof Set)
-                return copy(
-                    source,
-                    copyBlobs,
-                    recursionLimit,
-                    recursionEndValue,
-                    (new Set() as unknown as Type),
-                    cyclic,
-                    knownReferences,
-                    recursionLevel
-                )
-
-            if (source instanceof Date)
-                return new Date(source.getTime()) as unknown as Type
-
-            if (source instanceof RegExp) {
-                const modifier = /[^/]*$/.exec(source.toString())
-                destination = new RegExp(
-                    source.source,
-                    modifier ? modifier[0] : undefined
-                ) as unknown as Type
-                (destination as unknown as RegExp).lastIndex =
-                    source.lastIndex
-
-                return destination
-            }
-
-            if (typeof Blob !== 'undefined' && source instanceof Blob)
-                return copyBlobs ?
-                    source.slice(0, source.size, source.type) as
-                        unknown as
-                        Type :
-                    source
-
-            return copy(
-                source,
-                copyBlobs,
-                recursionLimit,
-                recursionEndValue,
-                ({} as unknown as Type),
-                cyclic,
-                knownReferences,
-                recursionLevel
-            )
-        }
-
-    return destination || source
-}
 /**
  * Determine the internal JavaScript [[Class]] of an object.
  * @param value - Value to analyze.
