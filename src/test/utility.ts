@@ -21,57 +21,101 @@ import {
     debounce, preventDefault, stopPropagation, timeout, trailingThrottle
 } from '../utility'
 
+/*
+    NOTE: Fake timers make the timing assertions exact and independent from
+    the current machine load (real waiting easily exceeds jest's default
+    test timeout on busy machines).
+*/
 test('debounce', async (): Promise<void> => {
-    let testValue = false
-    void debounce(() => {
-        testValue = true
-    })()
-    expect(testValue).toStrictEqual(false)
-    await timeout(1000)
-    expect(testValue).toStrictEqual(true)
+    jest.useFakeTimers()
 
-    const callback = jest.fn()
-    const debouncedCallback = debounce(callback, 1000)
-    void debouncedCallback()
-    void debouncedCallback()
-    void debouncedCallback()
-    expect(callback).toHaveBeenCalledTimes(0)
-    await timeout(1000)
-    expect(callback).toHaveBeenCalledTimes(1)
-    void debouncedCallback()
-    await timeout(1000)
-    expect(callback).toHaveBeenCalledTimes(2)
+    try {
+        let testValue = false
+        void debounce(() => {
+            testValue = true
+        })()
+        expect(testValue).toStrictEqual(false)
+        await jest.advanceTimersByTimeAsync(599)
+        expect(testValue).toStrictEqual(false)
+        await jest.advanceTimersByTimeAsync(1)
+        expect(testValue).toStrictEqual(true)
 
-    const debouncedAsynchronousCallback =
-        debounce(async (): Promise<boolean> => {
-            await timeout()
+        const callback = jest.fn()
+        const debouncedCallback = debounce(callback, 1000, 'additional')
+        void debouncedCallback('a')
+        void debouncedCallback('b')
+        void debouncedCallback('c')
+        expect(callback).toHaveBeenCalledTimes(0)
+        await jest.advanceTimersByTimeAsync(1000)
+        expect(callback).toHaveBeenCalledTimes(1)
+        expect(callback).toHaveBeenLastCalledWith('c', 'additional')
 
-            return true
-        })
-    void expect(debouncedAsynchronousCallback()).resolves.toStrictEqual(true)
-    void expect(debouncedAsynchronousCallback()).resolves.toStrictEqual(true)
-    void expect(debouncedAsynchronousCallback()).resolves.toStrictEqual(true)
+        // NOTE: Each call restarts the threshold.
+        void debouncedCallback('d')
+        await jest.advanceTimersByTimeAsync(500)
+        void debouncedCallback('e')
+        await jest.advanceTimersByTimeAsync(999)
+        expect(callback).toHaveBeenCalledTimes(1)
+        await jest.advanceTimersByTimeAsync(1)
+        expect(callback).toHaveBeenCalledTimes(2)
+        expect(callback).toHaveBeenLastCalledWith('e', 'additional')
+
+        const debouncedAsynchronousCallback =
+            debounce(async (): Promise<boolean> => {
+                await timeout()
+
+                return true
+            })
+        const results = [
+            debouncedAsynchronousCallback(),
+            debouncedAsynchronousCallback(),
+            debouncedAsynchronousCallback()
+        ]
+        await jest.advanceTimersByTimeAsync(600)
+        // NOTE: Let the asynchronous callback's own timeout pass as well.
+        await jest.runOnlyPendingTimersAsync()
+        expect(await Promise.all(results)).toStrictEqual([true, true, true])
+    } finally {
+        jest.useRealTimers()
+    }
 })
 test('trailingThrottle', async (): Promise<void> => {
-    let testValue = false
-    trailingThrottle(() => {
-        testValue = true
-    })()
-    expect(testValue).toStrictEqual(false)
-    await timeout(1000)
-    expect(testValue).toStrictEqual(true)
+    jest.useFakeTimers()
 
-    const callback = jest.fn()
-    const throttledCallback = trailingThrottle(callback, 1000)
-    throttledCallback()
-    throttledCallback()
-    throttledCallback()
-    expect(callback).toHaveBeenCalledTimes(0)
-    await timeout(1000)
-    expect(callback).toHaveBeenCalledTimes(1)
-    throttledCallback()
-    await timeout(1000)
-    expect(callback).toHaveBeenCalledTimes(2)
+    try {
+        let testValue = false
+        trailingThrottle(() => {
+            testValue = true
+        })()
+        expect(testValue).toStrictEqual(false)
+        await jest.advanceTimersByTimeAsync(599)
+        expect(testValue).toStrictEqual(false)
+        await jest.advanceTimersByTimeAsync(1)
+        expect(testValue).toStrictEqual(true)
+
+        const callback = jest.fn()
+        const throttledCallback =
+            trailingThrottle(callback, 1000, 'additional')
+        throttledCallback('a')
+        throttledCallback('b')
+        expect(callback).toHaveBeenCalledTimes(0)
+
+        // NOTE: Further calls do not restart the threshold.
+        await jest.advanceTimersByTimeAsync(500)
+        throttledCallback('c')
+        await jest.advanceTimersByTimeAsync(499)
+        expect(callback).toHaveBeenCalledTimes(0)
+        await jest.advanceTimersByTimeAsync(1)
+        expect(callback).toHaveBeenCalledTimes(1)
+        expect(callback).toHaveBeenLastCalledWith('c', 'additional')
+
+        throttledCallback('d')
+        await jest.advanceTimersByTimeAsync(1000)
+        expect(callback).toHaveBeenCalledTimes(2)
+        expect(callback).toHaveBeenLastCalledWith('d', 'additional')
+    } finally {
+        jest.useRealTimers()
+    }
 })
 test('preventDefault', () => {
     const mockCallback = jest.fn()
