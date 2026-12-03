@@ -113,6 +113,19 @@ test('critical', async () => {
 test('warn', async () => {
     await expect(logger.warn('test')).resolves.toBeUndefined()
 })
+if (typeof process !== 'undefined')
+    test('output to streams not calling back', async () => {
+        // NOTE: Like jest's interactive reporter wraps the standard output.
+        const output = jest.spyOn(process.stdout, 'write')
+            .mockImplementation(() => true)
+
+        try {
+            await expect(logger.warn('test')).resolves.toBeUndefined()
+            expect(output).toHaveBeenCalledTimes(1)
+        } finally {
+            output.mockRestore()
+        }
+    })
 test('show', () => {
     expect(/^.+\(Type: "function"\)$/su.test(Logger.show(NOOP)))
         .toStrictEqual(true)

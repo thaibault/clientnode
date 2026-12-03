@@ -189,7 +189,7 @@ export class Logger {
                             resolve: (value?: undefined) => void,
                             reject: (error: Error) => void
                         ) => {
-                            process.stdout.write(
+                            const accepted: boolean = process.stdout.write(
                                 `${messages.map(String).join(' ')}\n`,
                                 (error?: unknown) => {
                                     if (error)
@@ -206,6 +206,15 @@ export class Logger {
                                         resolve()
                                 }
                             )
+
+                            /*
+                                NOTE: Wrapped streams (like jest's interactive
+                                reporter output) may never call given callback
+                                but signal accepted data via their return
+                                value.
+                            */
+                            if (accepted)
+                                resolve()
                         })
                 else if (
                     !(
