@@ -21,7 +21,6 @@
             expect(FUNCTION(...parameters)).toStrictEqual(expected)
     )
 */
-
 import {
     copy, evaluateAsyncDynamicData, evaluateDynamicData, removeKeysInEvaluation
 } from '../../object'

@@ -102,11 +102,69 @@ test('addDynamicGetterAndSetter', (): void => {
         ).a as unknown as {a: number}).a
     ).toStrictEqual(3)
 })
+test('addDynamicGetterAndSetter with setter and revocation', (): void => {
+    const target: {a: number, b?: number, method: () => number} =
+        {a: 1, method: (): number => 5}
+    const proxy = addDynamicGetterAndSetter(
+        target,
+        (value: unknown): unknown => value,
+        (_name: string | symbol, value: unknown): unknown =>
+            (value as number) * 2
+    ) as ProxyType<typeof target>
+
+    proxy.b = 3
+    expect(target.b).toStrictEqual(6)
+    expect(proxy.method()).toStrictEqual(5)
+    expect(proxy.__target__).toBe(target)
+    // NOTE: The revoke function returns the proxied object.
+    const revoke = proxy.__revoke__ as unknown as () => unknown
+    expect(revoke()).toBe(target)
+    expect((): unknown => proxy.a).toThrow(TypeError)
+})
+test('addDynamicGetterAndSetter wraps set items deeply', (): void => {
+    const item = {a: 1}
+    const set = new Set([item])
+    // NOTE: Only items get wrapped since no type to extend is given.
+    const result = addDynamicGetterAndSetter(
+        set, (value: unknown): unknown => value, null, {}, true, []
+    ) as Set<ProxyType<typeof item>>
+
+    expect(result).toBe(set)
+    expect(set.size).toStrictEqual(1)
+    const [wrapped] = Array.from(result)
+    expect(wrapped).not.toBe(item)
+    expect(wrapped.__target__).toBe(item)
+})
 test('getProxyHandler', () => {
     expect(isPlainObject(getProxyHandler({})))
         .toStrictEqual(true)
     expect(isPlainObject(getProxyHandler(new Map(), {get: 'get'})))
         .toStrictEqual(true)
+})
+test('getProxyHandler forwards to properties', (): void => {
+    const target: PlainObject = {a: 1}
+    const handler = getProxyHandler(target)
+
+    expect(handler.get(target, 'a')).toStrictEqual(1)
+    expect(handler.has(target, 'a')).toStrictEqual(true)
+    expect(handler.set(target, 'b', 2)).toStrictEqual(true)
+    expect(target.b).toStrictEqual(2)
+    expect(handler.deleteProperty(target, 'a')).toStrictEqual(true)
+    expect(target).toStrictEqual({b: 2})
+})
+test('getProxyHandler forwards to methods', (): void => {
+    const target = new Map<string | symbol, unknown>([['a', 1]])
+    const handler = getProxyHandler(target, {
+        delete: 'delete', get: 'get', has: 'has', set: 'set'
+    })
+
+    expect(handler.get(target, 'a')).toStrictEqual(1)
+    expect(handler.has(target, 'a')).toStrictEqual(true)
+    expect(handler.has(target, 'b')).toStrictEqual(false)
+    expect(handler.set(target, 'b', 2)).toBe(target)
+    expect(target.get('b')).toStrictEqual(2)
+    expect(handler.deleteProperty(target, 'a')).toStrictEqual(true)
+    expect(Array.from(target.keys())).toStrictEqual(['b'])
 })
 testEach(
     'unwrapProxy',
@@ -117,3 +175,24 @@ testEach(
     [{a: 'aa'}, {a: 'aa'}],
     [{a: 2}, {a: {__revoke__: NOOP, __target__: 2}}]
 )
+test('unwrapProxy', (): void => {
+    const target = {a: 1}
+    const wrapped = addDynamicGetterAndSetter(
+        target, (value: unknown): unknown => value
+    ) as ProxyType<typeof target>
+
+    expect(unwrapProxy(wrapped)).toBe(target)
+
+    const nested = {
+        list: [{__revoke__: NOOP, __target__: 1}],
+        map: new Map([['a', {__revoke__: NOOP, __target__: 2}]]),
+        set: new Set([{__revoke__: NOOP, __target__: 3}])
+    }
+    expect(unwrapProxy(nested)).toStrictEqual({
+        list: [1], map: new Map([['a', 2]]), set: new Set([3])
+    })
+
+    const cyclic: PlainObject = {a: 1}
+    cyclic.self = cyclic
+    expect(unwrapProxy(cyclic)).toBe(cyclic)
+})

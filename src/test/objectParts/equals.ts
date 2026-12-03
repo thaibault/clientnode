@@ -320,3 +320,28 @@ testEach(
         {returnReasonIfNotEqual: true}
     ]
 )
+test('equals collection reasons', (): void => {
+    const options = {returnReasonIfNotEqual: true}
+
+    expect(equals(new Map([['a', 1]]), new Map(), options))
+        .toStrictEqual('>>> "a" -> 1 !== EmptyMap')
+    expect(equals(new Set([1]), new Set(), options))
+        .toStrictEqual('>>> {\n    1\n} !== EmptySet')
+    expect(equals(new Map([['a', 1]]), new Map([['a', 1]]), options))
+        .toStrictEqual(true)
+    expect(equals(new Set([1]), new Set([1]), options)).toStrictEqual(true)
+})
+// NOTE: Reading blobs needs a "FileReader" (provided by jsdom).
+if (typeof FileReader !== 'undefined')
+    test('equals blobs', async (): Promise<void> => {
+        const options = {compareBlobs: true, returnReasonIfNotEqual: true}
+
+        expect(await equals(new Blob(['a']), new Blob(['a']), options))
+            .toStrictEqual(true)
+        expect(await equals(new Blob(['a']), new Blob(['b']), options))
+            .toMatch(/^>>> Blob\(/)
+        expect(await equals(
+            new Blob(['a']), new Blob(['b']), {compareBlobs: true}
+        )).toStrictEqual(false)
+    })
+

@@ -21,7 +21,7 @@
             expect(FUNCTION(...parameters)).toStrictEqual(expected)
     )
 */
-
+import {NOOP} from '../../context'
 import {represent, sort} from '../../object'
 import {testEach} from '../../test-helper'
 
@@ -47,7 +47,32 @@ testEach(
             c: null,
             d: ['a', 1, null]
         }
-    ]
+    ],
+    ['undefined', undefined],
+    ['true', true],
+    ['1970-01-01T00:00:00.000Z', new Date(0)],
+    ['"a\n  b"', 'a\nb', 30, '    ', '  '],
+    ['[]', []],
+    ['[\n    1,\n    2\n...\n]', [1, 2, 3], 2],
+    ['EmptyMap', new Map()],
+    ['"a" -> 1,\n    "b" -> 2', new Map([['a', 1], ['b', 2]])],
+    ['"a" -> 1,\n...', new Map([['a', 1], ['b', 2]]), 1],
+    ['EmptySet', new Set()],
+    ['{\n    1,\n    2\n}', new Set([1, 2])],
+    ['{\n    1,\n...\n}', new Set([1, 2]), 1],
+    ['__function__', NOOP],
+    ['{}', {}],
+    ['{\n    a: 1,\n...\n}', {a: 1, b: 2}, 1],
+    [
+        '{\n    a: {\n        b: #\n    }\n}',
+        {a: {b: 1}},
+        30,
+        '    ',
+        '',
+        '#',
+        2
+    ],
+    ['#', 1, 30, '    ', '', '#', 0]
 )
 testEach(
     'sort',

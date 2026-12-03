@@ -21,7 +21,6 @@
             expect(FUNCTION(...parameters)).toStrictEqual(expected)
     )
 */
-
 import {VALUE_COPY_SYMBOL} from '../../constants'
 import {copy} from '../../object'
 import {testEach} from '../../test-helper'
