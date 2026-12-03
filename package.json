@@ -158,7 +158,7 @@
       "autoExclude": {
         "pattern": {
           "__append__": {
-            "__evaluate__": "/(.*\\/)?objectParts\\/.+/"
+            "__evaluate__": "/(.*\\/)?(object|string)Parts\\/.+/"
           }
         }
       },
