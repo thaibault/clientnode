@@ -4967,7 +4967,7 @@ __metadata:
     prop-types: "npm:^15.8.1"
     typescript-eslint: "npm:^8.75.0"
     web-documentation: "npm:^2.0.0"
-    weboptimizer: "npm:^4.0.133"
+    weboptimizer: "npm:^4.0.134"
     webpack-dev-server: "npm:^6.2.1"
   peerDependencies:
     "@types/prop-types": "*"
@@ -10091,9 +10091,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"weboptimizer@npm:^4.0.133":
-  version: 4.0.133
-  resolution: "weboptimizer@npm:4.0.133"
+"weboptimizer@npm:^4.0.134":
+  version: 4.0.134
+  resolution: "weboptimizer@npm:4.0.134"
   dependencies:
     "@babel/plugin-proposal-decorators": "npm:^8.1.5"
     "@babel/plugin-transform-class-properties": "npm:^8.1.5"
@@ -10234,7 +10234,7 @@ __metadata:
       optional: true
   bin:
     weboptimizer: dist/index.js
-  checksum: 10c0/b0a319fc94297795474734d5d777a1d8e0dd2df307e6ed4d13a52ea0c172371009370f6f463127cdf65a5d02cf2bfd5d6756b4e8a5b7673536b28c1c3886242d
+  checksum: 10c0/1d1623d9c2862618d79b497d7bb77a48193cfae0860096c0dc539b4d116188afe8aa6d023398ad7328a4890bc03f14eb1c5b2585c7ee84aa48f271cfa7965000
   languageName: node
   linkType: hard
 

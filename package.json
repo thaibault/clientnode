@@ -102,7 +102,7 @@
     "prop-types": "^15.8.1",
     "typescript-eslint": "^8.75.0",
     "web-documentation": "^2.0.0",
-    "weboptimizer": "^4.0.133",
+    "weboptimizer": "^4.0.134",
     "webpack-dev-server": "^6.2.1"
   },
   "peerDependencies": {
