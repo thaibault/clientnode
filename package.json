@@ -124,7 +124,7 @@
   },
   "resolutions": {
     "colors": "1.4.0",
-    "weboptimizer/clientnode": "4.0.1531",
+    "weboptimizer/clientnode": "4.0.1538",
     "webpack": "5.109.2"
   },
   "engines": {

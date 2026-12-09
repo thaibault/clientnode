@@ -4915,11 +4915,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"clientnode@npm:4.0.1531":
-  version: 4.0.1531
-  resolution: "clientnode@npm:4.0.1531"
+"clientnode@npm:4.0.1538":
+  version: 4.0.1538
+  resolution: "clientnode@npm:4.0.1538"
   peerDependencies:
     "@types/prop-types": "*"
+    core-js: "*"
     node-fetch: "*"
     prop-types: "*"
   peerDependenciesMeta:
@@ -4929,7 +4930,7 @@ __metadata:
       optional: true
     prop-types:
       optional: true
-  checksum: 10c0/693139f69b4524e070ef58f26aa460290858ce2fbfd4addeb59e7c0d63d199098cf8b6f93b170609295339ed69dac3a171591b357f0179e0d35afd4d98e9fc7a
+  checksum: 10c0/7f63aa2a080bca6c01e0fa7ee9c839b3fd4ad66fc106bde7db2abbf1a8547d2979ea36191eea7338155759eacbdb570e3650fe205420b56217a573f5138a992e
   languageName: node
   linkType: hard
 
