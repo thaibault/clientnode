@@ -231,7 +231,9 @@ export const evaluateSelectorUntilLastObject = <
                             ]
 
                     result = item as ScopeType
-                }
+                } else if (isLastPart || !options.skipMissingLevel)
+                    // NOTE: A missing item is a missing level.
+                    return [result, keyOrIndex]
             } else if (isLastPart)
                 return [result, keyOrIndex as RecursiveKeyOf]
             else if (isFunction(keyOrIndex))

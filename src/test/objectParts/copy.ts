@@ -21,6 +21,10 @@
             expect(FUNCTION(...parameters)).toStrictEqual(expected)
     )
 */
+import type {Mapping} from '../../type'
+
+import {expect, test} from '@jest/globals'
+
 import {VALUE_COPY_SYMBOL} from '../../constants'
 import {copy} from '../../object'
 import {testEach} from '../../test-helper'
@@ -148,3 +152,21 @@ testEach(
     ],
     [{VALUE_COPY_SYMBOL}, {VALUE_COPY_SYMBOL}]
 )
+test('copy keeps shared and cyclic references within the copy', (): void => {
+    const shared: Mapping<unknown> = {value: 1}
+    const source: Mapping<unknown> = {a: shared, b: shared}
+    source.self = source
+
+    const result = copy(source)
+
+    expect(result).not.toBe(source)
+    // Shared sub structures are copied once and referenced twice.
+    expect(result.a).not.toBe(shared)
+    expect(result.b).toBe(result.a)
+    // Cycles point to the copy itself.
+    expect(result.self).toBe(result)
+
+    // Given known references are kept as they are.
+    expect(copy({a: shared}, false, -1, undefined, null, false, [shared]).a)
+        .toBe(shared)
+})

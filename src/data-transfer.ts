@@ -188,7 +188,15 @@ export const checkReachability = async (
             let currentlyRunningTimer = timeout(wrapper)
 
             timer.then(
-                () => {
+                (canceled: boolean) => {
+                    /*
+                        NOTE: Clearing the timer (after a finished check)
+                        resolves it as canceled, so the (maybe still read)
+                        response must not be aborted.
+                    */
+                    if (canceled)
+                        return
+
                     timedOut = true
                     currentlyRunningTimer.clear()
 
@@ -340,7 +348,15 @@ export const checkUnreachability = async (
             const timer = timeout(options.timeoutInSeconds * 1000)
 
             timer.then(
-                () => {
+                (canceled: boolean) => {
+                    /*
+                        NOTE: Clearing the timer (after a finished check)
+                        resolves it as canceled, so the (maybe still read)
+                        response must not be aborted.
+                    */
+                    if (canceled)
+                        return
+
                     timedOut = true
 
                     currentlyRunningTimer.clear()

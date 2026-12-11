@@ -51,7 +51,9 @@ export class Lock<Type = string | undefined> {
         callback?: LockCallbackFunction<Type>,
         autoRelease = false
     ): Promise<Type> {
-        return new Promise<Type>((resolve: (value: Type) => void): void => {
+        return new Promise<Type>((
+            resolve: (value: Type) => void, reject: (reason: unknown) => void
+        ): void => {
             /**
              * Runs given callback (if provided) and resolves the acquiring
              * promise with its (possibly asynchronous) result.
@@ -62,9 +64,38 @@ export class Lock<Type = string | undefined> {
             const wrappedCallback: LockCallbackFunction<Type> = (
                 description?: string
             ): Promise<Type> | Type => {
+                /**
+                 * Rejects the acquiring promise with given error and releases
+                 * the lock if auto release is enabled.
+                 * NOTE: Errors must not be thrown here since this callback
+                 * may be called by the previous lock holder's release.
+                 * @param error - Error the callback has thrown.
+                 * @returns Nothing.
+                 */
+                const fail = (error: unknown): Type => {
+                    if (autoRelease)
+                        void this.release(description)
+
+                    /*
+                        eslint-disable
+                        @typescript-eslint/prefer-promise-reject-errors
+                    */
+                    reject(error)
+                    /*
+                        eslint-enable
+                        @typescript-eslint/prefer-promise-reject-errors
+                    */
+
+                    return undefined as Type
+                }
+
                 let result: Promise<Type> | Type | undefined
                 if (callback)
-                    result = callback(description)
+                    try {
+                        result = callback(description)
+                    } catch (error) {
+                        return fail(error)
+                    }
 
                 /**
                  * Releases the lock if auto release is enabled and resolves
@@ -82,7 +113,7 @@ export class Lock<Type = string | undefined> {
                 }
 
                 if ((result as null | Promise<Type>)?.then)
-                    return (result as Promise<Type>).then(finish)
+                    return (result as Promise<Type>).then(finish, fail)
 
                 finish(result as Type)
 

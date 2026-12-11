@@ -108,6 +108,10 @@ describe('Evaluators', () => {
         [{}, ['notExisting'], {}, {skipMissingLevel: true}],
         [{}, [''], {}],
         [{}, '', {}],
+        // Array items are selected by their name.
+        [1, 'list.a.value', {list: [{name: 'a', value: 1}]}],
+        [undefined, 'list.b', {list: [{name: 'a', value: 1}]}],
+        [undefined, 'list.b.value', {list: [{name: 'a', value: 1}]}],
         [1, ['a'], {a: 1}],
         [null, 'a.a', {a: {a: null}}],
         [[], 'a.a', {a: {a: []}}],

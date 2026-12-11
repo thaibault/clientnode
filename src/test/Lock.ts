@@ -89,3 +89,18 @@ test('acquire|release', async (): Promise<void> => {
     )
     await stringLock.release('test')
 })
+test('failing callbacks reject and release the lock', async (
+): Promise<void> => {
+    const lock = new Lock<string>()
+
+    await expect(lock.acquire('test', (): string => {
+        throw new Error('sync')
+    }, true)).rejects.toThrow('sync')
+    await expect(lock.acquire(
+        'test', (): Promise<string> => Promise.reject(new Error('async')), true
+    )).rejects.toThrow('async')
+
+    // The lock is free again.
+    await expect(lock.acquire('test', (): string => 'free', true))
+        .resolves.toStrictEqual('free')
+})

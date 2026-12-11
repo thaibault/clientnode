@@ -219,6 +219,7 @@ export interface File {
 export interface ProcessError extends Error {
     parameters: Array<unknown>
     returnCode: number
+    signal?: string
 }
 
 export type QueryParameters =

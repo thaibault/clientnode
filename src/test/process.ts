@@ -17,7 +17,7 @@
 */
 import type {ChildProcess as ChildProcessType} from 'child_process'
 
-import type {AnyFunction} from '../type'
+import type {AnyFunction, ProcessError} from '../type'
 
 import {expect, test} from '@jest/globals'
 
@@ -29,11 +29,48 @@ import {Duplex as DuplexType} from 'stream'
 const {ChildProcess = null} =
     optionalRequire<typeof import('child_process')>('child_process') || {}
 
-if (ChildProcess) {
-    test('getProcessCloseHandler', () => {
-        expect(typeof getProcessCloseHandler(NOOP, NOOP))
-            .toStrictEqual('function')
-    })
+test('getProcessCloseHandler', () => {
+    expect(typeof getProcessCloseHandler(NOOP, NOOP))
+        .toStrictEqual('function')
+
+    /**
+     * Runs a close handler with given close event arguments.
+     * @param returnCode - Return code (or error) of the close event.
+     * @param parameters - Additional close event arguments.
+     * @returns Resolved value or rejected error.
+     */
+    const close = (
+        returnCode: unknown, ...parameters: Array<unknown>
+    ) => {
+        const result: {error?: ProcessError, resolved?: unknown} = {}
+        getProcessCloseHandler(
+            (value: unknown) => {
+                result.resolved = value
+            },
+            (error: ProcessError) => {
+                result.error = error
+            },
+            'reason'
+        )(returnCode, ...parameters)
+
+        return result
+    }
+
+    expect(close(0).resolved)
+        .toStrictEqual({reason: 'reason', parameters: []})
+    expect(close(2).error?.returnCode).toStrictEqual(2)
+
+    // A process killed by a signal fails.
+    const {error} = close(null, 'SIGKILL')
+    expect(error?.message).toContain('SIGKILL')
+    expect(error?.signal).toStrictEqual('SIGKILL')
+    expect(error?.returnCode).toStrictEqual(137)
+
+    // Errors fail.
+    expect(close(new Error('broken')).error?.message)
+        .toStrictEqual('broken')
+})
+if (ChildProcess)
     test('handleChildProcess', (): void => {
         /**
          * A mockup duplex stream for mocking "stdout" and "strderr" process
@@ -74,4 +111,3 @@ if (ChildProcess) {
         expect(handleChildProcess(childProcess))
             .toStrictEqual(childProcess)
     })
-}

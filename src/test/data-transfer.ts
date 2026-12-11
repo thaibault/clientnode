@@ -90,6 +90,18 @@ describe('data-transfer', (): void => {
             REACHABLE_URL, {statusCodes: [200, 301], wait: true}
         )).toStrictEqual({status: 200})
     })
+    test(
+        'checkReachability does not abort a successful response',
+        async (): Promise<void> => {
+            const abortController = new AbortController()
+            await checkReachability(
+                REACHABLE_URL, {abortController, wait: true}
+            )
+            await timeout()
+
+            expect(abortController.signal.aborted).toStrictEqual(false)
+        }
+    )
     testEachResolvedPromiseAgainstSameExpectation(
         'checkUnreachability',
         checkUnreachability,

@@ -558,15 +558,14 @@ export const interpretDateTime = (
                 get('millisecond')
             ]
 
-            if (
-                match.groups?.noonIndicator &&
-                match.groups.noonIndicator
-                    .trim()
-                    .replace(/\./g, '') ===
-                        'pm' &&
-                parameter[3] <= 12
-            )
+            // NOTE: "12 am" is midnight and "12 pm" is noon.
+            const noonIndicator: string = match.groups?.noonIndicator ?
+                match.groups.noonIndicator.trim().replace(/\./g, '') :
+                ''
+            if (noonIndicator === 'pm' && parameter[3] < 12)
                 parameter[3] += 12
+            else if (noonIndicator === 'am' && parameter[3] === 12)
+                parameter[3] = 0
 
             let result: Date | null = null
             if (timezoneMatch) {

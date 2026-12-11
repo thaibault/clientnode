@@ -28,6 +28,31 @@ import type {
 import {NOOP} from './context'
 
 /**
+ * Determines the conventional shell return code of a process terminated by
+ * given signal (128 plus the signal number).
+ * @param signal - Signal name like "SIGKILL".
+ * @returns Determined return code (1 if the signal number is unknown).
+ */
+export const determineSignalReturnCode = (signal: string): number => {
+    // NOTE: Portable signal numbers (identical on all posix systems).
+    const signalNumber: number | undefined = ({
+        SIGHUP: 1,
+        SIGINT: 2,
+        SIGQUIT: 3,
+        SIGILL: 4,
+        SIGTRAP: 5,
+        SIGABRT: 6,
+        SIGFPE: 8,
+        SIGKILL: 9,
+        SIGSEGV: 11,
+        SIGPIPE: 13,
+        SIGALRM: 14,
+        SIGTERM: 15
+    } as Partial<Record<string, number>>)[signal]
+
+    return signalNumber === undefined ? 1 : 128 + signalNumber
+}
+/**
  * Generates a one shot close handler which triggers given promise methods.
  * If a reason is provided it will be given as resolve target. An Error will be
  * generated if return code is not zero. The generated Error has a property
@@ -49,22 +74,48 @@ export const getProcessCloseHandler = (
 
     return (returnCode: unknown, ...parameters: Array<unknown>): void => {
         if (finished)
-            finished = true
-        else {
-            finished = true
-            if (typeof returnCode !== 'number' || returnCode === 0) {
-                callback()
-                resolve({reason, parameters})
-            } else {
-                const error = new Error(
-                    `Task exited with error code ${String(returnCode)}`
-                ) as ProcessError
+            return
 
-                error.returnCode = returnCode
-                error.parameters = parameters
+        finished = true
 
-                reject(error)
-            }
+        /*
+            NOTE: Processes terminated by a signal close with a "null" return
+            code followed by the signal name.
+        */
+        const signal: null | string =
+            returnCode === null && typeof parameters[0] === 'string' ?
+                parameters[0] :
+                null
+
+        if (returnCode instanceof Error) {
+            const error = returnCode as ProcessError
+            if (typeof error.returnCode !== 'number')
+                error.returnCode = 1
+            error.parameters = parameters
+
+            reject(error)
+        } else if (signal) {
+            const error = new Error(
+                `Task was terminated by signal ${signal}`
+            ) as ProcessError
+
+            error.returnCode = determineSignalReturnCode(signal)
+            error.parameters = parameters
+            error.signal = signal
+
+            reject(error)
+        } else if (typeof returnCode !== 'number' || returnCode === 0) {
+            callback()
+            resolve({reason, parameters})
+        } else {
+            const error = new Error(
+                `Task exited with error code ${String(returnCode)}`
+            ) as ProcessError
+
+            error.returnCode = returnCode
+            error.parameters = parameters
+
+            reject(error)
         }
     }
 }

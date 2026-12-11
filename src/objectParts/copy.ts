@@ -40,6 +40,8 @@ import {represent} from './represent'
  * references e.g. to objects not to copy (e.g. symbol polyfills).
  * @param recursionLevel - Internally used to track current recursion level in
  * given source data structure.
+ * @param copies - Internally used to map already copied sources to their
+ * copies (to keep shared and cyclic references within the copy).
  * @returns Value "true" if both objects are equal and "false" otherwise.
  */
 export const copy = <Type = unknown>(
@@ -50,7 +52,8 @@ export const copy = <Type = unknown>(
     destination: null | Type = null,
     cyclic = false,
     knownReferences: Array<unknown> = [],
-    recursionLevel = 0
+    recursionLevel = 0,
+    copies: Map<unknown, unknown> = new Map()
 ): Type => {
     /* eslint-enable jsdoc/require-description-complete-sentence */
     if (isObject(source))
@@ -65,11 +68,18 @@ export const copy = <Type = unknown>(
                 !cyclic &&
                 ![undefined, null].includes(source as unknown as null)
             ) {
-                const index: number = knownReferences.indexOf(source)
-                if (index !== -1)
-                    return knownReferences[index] as Type
+                // NOTE: Given known references should not be copied.
+                if (knownReferences.includes(source))
+                    return source
 
-                knownReferences.push(source)
+                /*
+                    NOTE: Already copied (shared or cyclic) sources are
+                    referenced by their copy.
+                */
+                if (copies.has(source))
+                    return copies.get(source) as Type
+
+                copies.set(source, destination)
             }
 
             /**
@@ -88,7 +98,7 @@ export const copy = <Type = unknown>(
                         value :
                         recursionEndValue as null | V
 
-                const result: null | V = copy(
+                return copy(
                     value,
                     copyBlobs,
                     recursionLimit,
@@ -96,19 +106,9 @@ export const copy = <Type = unknown>(
                     null,
                     cyclic,
                     knownReferences,
-                    recursionLevel + 1
+                    recursionLevel + 1,
+                    copies
                 )
-
-                if (
-                    !cyclic &&
-                    ![undefined, null].includes(
-                        value as unknown as null
-                    ) &&
-                    typeof value === 'object'
-                )
-                    knownReferences.push(value)
-
-                return result
             }
 
             if (Array.isArray(source))
@@ -145,7 +145,8 @@ export const copy = <Type = unknown>(
                     ([] as unknown as Type),
                     cyclic,
                     knownReferences,
-                    recursionLevel
+                    recursionLevel,
+                    copies
                 )
 
             if (source instanceof Map)
@@ -157,7 +158,8 @@ export const copy = <Type = unknown>(
                     (new Map() as unknown as Type),
                     cyclic,
                     knownReferences,
-                    recursionLevel
+                    recursionLevel,
+                    copies
                 )
 
             if (source instanceof Set)
@@ -169,7 +171,8 @@ export const copy = <Type = unknown>(
                     (new Set() as unknown as Type),
                     cyclic,
                     knownReferences,
-                    recursionLevel
+                    recursionLevel,
+                    copies
                 )
 
             if (source instanceof Date)
@@ -202,7 +205,8 @@ export const copy = <Type = unknown>(
                 ({} as unknown as Type),
                 cyclic,
                 knownReferences,
-                recursionLevel
+                recursionLevel,
+                copies
             )
         }
 

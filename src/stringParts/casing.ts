@@ -147,12 +147,16 @@ export const escapeRegularExpressions = (
     value: string, excludeSymbols: Array<string> = []
 ): string => {
     // NOTE: This is only for performance improvements.
-    if (value.length === 1 && !SPECIAL_REGEX_SEQUENCES.includes(value))
+    if (
+        value.length === 1 &&
+        value !== '\\' &&
+        !SPECIAL_REGEX_SEQUENCES.includes(value)
+    )
         return value
 
     // The escape sequence must also be escaped; but at first.
     if (!excludeSymbols.includes('\\'))
-        value.replace(/\\/g, '\\\\')
+        value = value.replace(/\\/g, '\\\\')
 
     for (const replace of SPECIAL_REGEX_SEQUENCES)
         if (!excludeSymbols.includes(replace))
