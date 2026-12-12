@@ -40,8 +40,8 @@ import {represent} from './represent'
  * references e.g. to objects not to copy (e.g. symbol polyfills).
  * @param recursionLevel - Internally used to track current recursion level in
  * given source data structure.
- * @param copies - Internally used to map already copied sources to their
- * copies (to keep shared and cyclic references within the copy).
+ * @param copies - Internally used to map sources currently being copied to
+ * their copies (to keep cyclic references within the copy).
  * @returns Value "true" if both objects are equal and "false" otherwise.
  */
 export const copy = <Type = unknown>(
@@ -64,17 +64,21 @@ export const copy = <Type = unknown>(
                     'identical.'
                 )
 
-            if (
+            const trackCopy =
                 !cyclic &&
                 ![undefined, null].includes(source as unknown as null)
-            ) {
+            if (trackCopy) {
                 // NOTE: Given known references should not be copied.
                 if (knownReferences.includes(source))
                     return source
 
                 /*
-                    NOTE: Already copied (shared or cyclic) sources are
-                    referenced by their copy.
+                    NOTE: Sources currently being copied (further up in the
+                    recursion stack) are cyclic references and get
+                    referenced by their copy. Shared but non-cyclic sources
+                    are copied independently for each occurrence to avoid
+                    unexpected aliasing in the copy (e.g. modifying one
+                    occurrence via "extend" would modify all others).
                 */
                 if (copies.has(source))
                     return copies.get(source) as Type
@@ -135,6 +139,9 @@ export const copy = <Type = unknown>(
                             {cause: error}
                         )
                     }
+
+            if (trackCopy)
+                copies.delete(source)
         } else {
             if (Array.isArray(source))
                 return copy(

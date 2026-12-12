@@ -152,19 +152,28 @@ testEach(
     ],
     [{VALUE_COPY_SYMBOL}, {VALUE_COPY_SYMBOL}]
 )
-test('copy keeps shared and cyclic references within the copy', (): void => {
+test('copy keeps cyclic references within the copy', (): void => {
     const shared: Mapping<unknown> = {value: 1}
     const source: Mapping<unknown> = {a: shared, b: shared}
     source.self = source
+    shared.parent = source
 
     const result = copy(source)
 
     expect(result).not.toBe(source)
-    // Shared sub structures are copied once and referenced twice.
+    expect(result).toStrictEqual(source)
+    // Shared sub structures are copied independently for each occurrence.
     expect(result.a).not.toBe(shared)
-    expect(result.b).toBe(result.a)
+    expect(result.b).not.toBe(shared)
+    expect(result.b).not.toBe(result.a)
     // Cycles point to the copy itself.
     expect(result.self).toBe(result)
+    expect((result.a as Mapping<unknown>).parent).toBe(result)
+    expect((result.b as Mapping<unknown>).parent).toBe(result)
+
+    // Modifying one occurrence does not affect others (e.g. via "extend").
+    ;(result.a as Mapping<unknown>).value = 2
+    expect((result.b as Mapping<unknown>).value).toStrictEqual(1)
 
     // Given known references are kept as they are.
     expect(copy({a: shared}, false, -1, undefined, null, false, [shared]).a)

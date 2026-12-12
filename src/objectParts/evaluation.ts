@@ -152,21 +152,38 @@ export const evaluateDynamicData = <Type = unknown>(
      * Recursively wraps all nested objects holding an expression or execution
      * indicator key into proxies evaluating them lazily on access.
      * @param data - Data to traverse.
+     * @param visited - Already traversed objects. Needed since given data may
+     * reference the same object multiple times (it is a graph not a tree).
      * @returns Given data with proxied values.
      */
-    const addProxyRecursively = (data: unknown): unknown => {
+    const addProxyRecursively = (
+        data: unknown, visited = new WeakSet<object>()
+    ): unknown => {
         if (
             typeof data !== 'object' ||
             data === null ||
-            typeof Proxy === 'undefined'
+            typeof Proxy === 'undefined' ||
+            visited.has(data)
         )
             return data
 
+        visited.add(data)
+
         for (const [key, givenValue] of Object.entries(data))
-            if (key !== '__target__' && isObject(givenValue)) {
+            /*
+                NOTE: Already wrapped values (e.g. shared objects referenced
+                multiple times) must not be wrapped again. Traversing them
+                would trigger their "ownKeys" trap (evaluation) and nesting
+                proxies leads to endless resolving recursions.
+            */
+            if (
+                key !== '__target__' &&
+                isObject(givenValue) &&
+                !isProxy(givenValue)
+            ) {
                 const value: unknown = givenValue
 
-                addProxyRecursively(value)
+                addProxyRecursively(value, visited)
                 // NOTE: We only wrap needed objects for performance reasons.
                 if (
                     Object.prototype.hasOwnProperty.call(

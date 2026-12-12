@@ -21,6 +21,8 @@
             expect(FUNCTION(...parameters)).toStrictEqual(expected)
     )
 */
+import {describe, expect, test} from '@jest/globals'
+
 import {
     copy, evaluateAsyncDynamicData, evaluateDynamicData, removeKeysInEvaluation
 } from '../../object'
@@ -36,6 +38,57 @@ testEachResolvedPromise(
     [['1'], [{__async_evaluate__: `Promise.resolve('1')`}]]
 )
 /* eslint-enable camelcase */
+/*
+    NOTE: Data structures may reference the same object multiple times (e.g.
+    after being copied with preserved references). Such objects must not be
+    traversed and wrapped into proxies multiple times.
+*/
+describe('evaluateDynamicData with shared references', (): void => {
+    test('shared dynamic value', (): void => {
+        const shared = {__evaluate__: '1 + 1'}
+
+        expect(evaluateDynamicData({a: shared, b: shared}))
+            .toStrictEqual({a: 2, b: 2})
+    })
+    test('shared container of dynamic values', (): void => {
+        const shared = {value: {__evaluate__: 'self.c'}}
+
+        expect(evaluateDynamicData({
+            a: shared,
+            b: shared,
+            c: 2,
+            d: {__evaluate__: 'self.a.value + self.b.value'}
+        })).toStrictEqual({a: {value: 2}, b: {value: 2}, c: 2, d: 4})
+    })
+    test('shared nested containers and lists', (): void => {
+        const shared = {
+            value: {nested: {__evaluate__: 'self.c'}},
+            list: [{__evaluate__: 'self.c'}]
+        }
+
+        expect(evaluateDynamicData({
+            a: shared,
+            b: {deeper: shared},
+            c: 3,
+            d: {__evaluate__: 'self.a.value.nested + self.b.deeper.list[0]'}
+        })).toStrictEqual({
+            a: {value: {nested: 3}, list: [3]},
+            b: {deeper: {value: {nested: 3}, list: [3]}},
+            c: 3,
+            d: 6
+        })
+    })
+    test('copied data with shared references', (): void => {
+        const shared = {value: {__evaluate__: 'self.c'}}
+
+        expect(evaluateDynamicData(copy({
+            a: shared,
+            b: shared,
+            c: 2,
+            d: {__evaluate__: 'self.a.value + self.b.value'}
+        }))).toStrictEqual({a: {value: 2}, b: {value: 2}, c: 2, d: 4})
+    })
+})
 testEach(
     'evaluateDynamicData',
     evaluateDynamicData,
